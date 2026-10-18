@@ -183,11 +183,12 @@ def detect_materia_from_subject_or_text(subject: str, text: str, sender: str = "
     for chiave_doc, nome_corso, _ in DOCENTI_CORSI:
         if chiave_doc in search_scope:
             titolo = clean_subj
-            if re.match(r"(?i)^nuovo\s+messaggio\s+da\s+", clean_subj):
-                righe = [r.strip() for r in text.split("\n") if r.strip() and not r.startswith("Carissim")]
-                if righe and len(righe[0]) < 80:
-                    titolo = f"{clean_subj}: {righe[0]}"
             autore_finale = clean_sender or chiave_doc.title()
+            m_orig = re.search(r"(?i)da:\s*([^<\n\r]+?)(?:\s*\(da\s+virtuale\)|\s*\(tramite\s+virtuale\)|\s*<|\n|\r)", text)
+            if m_orig and m_orig.group(1).strip():
+                autore_finale = m_orig.group(1).strip()
+            elif chiave_doc:
+                autore_finale = chiave_doc.title()
             return nome_corso, titolo, autore_finale
 
     # 4. Controllo presenza nome corso nel testo o nel titolo
@@ -215,9 +216,9 @@ def clean_moodle_email_body(text: str, html: str) -> tuple[str, str]:
     else:
         t = pulisci_html(html)
 
-    # Rimuovi eventuali intestazioni di inoltro Outlook ("Da: ... Inviato: ...")
-    t = re.sub(r"(?i)^da:.*?\noggetto:.*?\n\n?", "", t, flags=re.DOTALL)
-    t = re.sub(r"(?i)^from:.*?\nsubject:.*?\n\n?", "", t, flags=re.DOTALL)
+    # Rimuovi intestazione di inoltro Outlook ("________________________________ Da: ... Inviato: ... Oggetto: ...")
+    t = re.sub(r"(?is)^.*?(?:da:|from:).*?(?:oggetto:|subject:).*?\n\s*", "", t)
+    t = re.sub(r"^_{5,}\s*", "", t).strip()
 
     # Rimuovi piè di pagina automatico Moodle
     moodle_markers = [
