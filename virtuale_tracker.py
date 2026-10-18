@@ -44,6 +44,28 @@ STILE_CORSI = [
 ]
 STILE_DEFAULT_EMOJI = "📘"
 
+# Mappatura docenti del 3° anno di Fisica UniBo alle rispettive materie
+DOCENTI_CORSI = [
+    ("domenico di sante", "Data Science", "📊"),
+    ("di sante", "Data Science", "📊"),
+    ("francesco ravanini", "Meccanica Quantistica", "⚛️"),
+    ("ravanini", "Meccanica Quantistica", "⚛️"),
+    ("iacopo vivarelli", "Fisica Nucleare e Subnucleare", "☢️"),
+    ("vivarelli", "Fisica Nucleare e Subnucleare", "☢️"),
+    ("cesare franchini", "Fisica della Materia", "💎"),
+    ("franchini", "Fisica della Materia", "💎"),
+    ("gilda scioli", "Laboratorio di Elettronica", "🔌"),
+    ("scioli", "Laboratorio di Elettronica", "🔌"),
+    ("barbara lanzoni", "Astrofisica", "🔭"),
+    ("lanzoni", "Astrofisica", "🔭"),
+]
+
+# Codici insegnamento UniBo (presenti nei messaggi di Virtuale)
+CODICI_CORSI = {
+    "84883": ("Fisica Nucleare e Subnucleare", "☢️"),
+    "85302": ("Data Science", "📊"),
+}
+
 MAX_ANTEPRIMA_TESTO = 650
 
 
@@ -66,16 +88,12 @@ def pulisci_html(testo_html: str) -> str:
     """Rimuove tag HTML preservando interruzioni di riga e decodificando entità speciali."""
     if not testo_html:
         return ""
-    # Sostituisce ritorni a capo tipici di Moodle
     t = re.sub(r"<br\s*/?>", "\n", testo_html, flags=re.IGNORECASE)
     t = re.sub(r"</p>", "\n\n", t, flags=re.IGNORECASE)
     t = re.sub(r"</div>", "\n", t, flags=re.IGNORECASE)
     t = re.sub(r"</li>", "\n", t, flags=re.IGNORECASE)
-    # Rimuove tutti i restanti tag HTML
     t = re.sub(r"<[^>]+>", "", t)
-    # Decodifica entità HTML (&amp;, &lt;, &gt;, &quot;, &#039;, ecc.)
     t = html_lib.unescape(t)
-    # Rimuove spazi e linee vuote consecutive eccessive
     t = re.sub(r"[ \t]+", " ", t)
     t = re.sub(r"\n{3,}", "\n\n", t)
     return t.strip()
@@ -134,30 +152,51 @@ def extract_email_payload(msg) -> tuple[str, str]:
     return text_plain, text_html
 
 
-def detect_materia_from_subject_or_text(subject: str, text: str) -> tuple[str, str]:
+def detect_materia_from_subject_or_text(subject: str, text: str, sender: str = "") -> tuple[str, str, str]:
     """
-    Estrae la materia e il titolo dell'avviso.
-    Nei forum di Virtuale/Moodle, l'oggetto è tipicamente:
-    "[Nome Insegnamento] Titolo Avviso"
-    oppure "Fwd: [Nome Insegnamento] Titolo Avviso"
+    Estrae (materia, titolo_avviso, autore) combinando oggetto, mittente e corpo.
+    Gestisce:
+    1. Codici corso (es. '84883-504843/2026: Re: ...')
+    2. Notifiche forum con '[Nome Insegnamento] Titolo'
+    3. Notifiche 'Nuovo messaggio da Nome Docente'
     """
     clean_subj = re.sub(r"^(?:(?:fwd|fw|re|i|inoltro):\s*)+", "", subject, flags=re.IGNORECASE).strip()
+    clean_sender = re.sub(r"(?i)\s*(?:\(da\s+virtuale\)|\(tramite\s+virtuale\)|via\s+virtuale|<.*?>)", "", sender).strip()
+
+    # 1. Controllo codici corso nell'oggetto
+    for cod, (nome_bello, _) in CODICI_CORSI.items():
+        if cod in clean_subj:
+            return nome_bello, clean_subj, clean_sender or "Docente"
+
+    # 2. Controllo [Materia] tra parentesi quadre
     m = re.match(r"^\[(.*?)\]\s*(.*)", clean_subj)
     if m:
         materia_raw = m.group(1).strip()
         titolo_raw = m.group(2).strip() or clean_subj
         for chiave, nome_bello, _ in STILE_CORSI:
             if chiave in normalize_text(materia_raw):
-                return nome_bello, titolo_raw
-        return materia_raw, titolo_raw
+                return nome_bello, titolo_raw, clean_sender or "Docente"
+        return materia_raw, titolo_raw, clean_sender or "Docente"
 
-    # Se non c'è [Materia] nel subject, prova a cercarla nel titolo o nel testo
-    full = clean_subj + " " + text[:500]
+    # 3. Controllo associazione Docente -> Corso
+    search_scope = normalize_text(clean_subj + " " + clean_sender)
+    for chiave_doc, nome_corso, _ in DOCENTI_CORSI:
+        if chiave_doc in search_scope:
+            titolo = clean_subj
+            if re.match(r"(?i)^nuovo\s+messaggio\s+da\s+", clean_subj):
+                righe = [r.strip() for r in text.split("\n") if r.strip() and not r.startswith("Carissim")]
+                if righe and len(righe[0]) < 80:
+                    titolo = f"{clean_subj}: {righe[0]}"
+            autore_finale = clean_sender or chiave_doc.title()
+            return nome_corso, titolo, autore_finale
+
+    # 4. Controllo presenza nome corso nel testo o nel titolo
+    full = normalize_text(clean_subj + " " + text[:500])
     for chiave, nome_bello, _ in STILE_CORSI:
-        if chiave in normalize_text(full):
-            return nome_bello, clean_subj
+        if chiave in full:
+            return nome_bello, clean_subj, clean_sender or "Docente"
 
-    return "Avviso Virtuale", clean_subj
+    return "Avviso Virtuale", clean_subj, clean_sender or "Docente"
 
 
 def clean_moodle_email_body(text: str, html: str) -> tuple[str, str]:
@@ -183,6 +222,7 @@ def clean_moodle_email_body(text: str, html: str) -> tuple[str, str]:
     # Rimuovi piè di pagina automatico Moodle
     moodle_markers = [
         "---------------------------------------------------------------------",
+        "Questa email contiene una copia del messaggio",
         "Questo messaggio ti è stato inviato perché sei iscritto al corso",
         "Questo messaggio è una notifica inviata automaticamente",
         "Visualizza questo post:",
@@ -198,7 +238,7 @@ def clean_moodle_email_body(text: str, html: str) -> tuple[str, str]:
     return t, link
 
 
-def fetch_virtuale_from_gmail(user: str, app_password: str, imap_server: str = "imap.gmail.com", days_back: int = 5) -> list:
+def fetch_virtuale_from_gmail(user: str, app_password: str, imap_server: str = "imap.gmail.com", days_back: int = 7) -> list:
     """
     Legge la casella email (es. Gmail) via IMAP per cercare le notifiche inoltrate da Virtuale UniBo.
     Restituisce una lista di avvisi formattati pronti per la notifica.
@@ -218,21 +258,34 @@ def fetch_virtuale_from_gmail(user: str, app_password: str, imap_server: str = "
         print(f"[ERROR] Impossibile accedere alla casella IMAP ({clean_user}): {e}")
         return []
 
-    since_date = (datetime.now() - timedelta(days=days_back)).strftime("%d-%b-%Y")
-    status, data = mail.search(None, f'(SINCE "{since_date}")')
-    if status != "OK" or not data or not data[0]:
-        print("[INFO] Nessun messaggio recente trovato nella casella.")
+    msg_ids = []
+    # Su Gmail usa ricerca rapida ottimizzata con X-GM-RAW
+    if "gmail" in imap_server.lower():
+        try:
+            status, data = mail.search(None, f'X-GM-RAW "(virtuale.unibo.it OR from:unibo.it OR from:virtuale) newer_than:{days_back}d"')
+            if status == "OK" and data and data[0]:
+                msg_ids = data[0].split()
+        except Exception as e:
+            print(f"[WARN] Errore query X-GM-RAW: {e}")
+
+    # Fallback ricerca standard IMAP per data
+    if not msg_ids:
+        since_date = (datetime.now() - timedelta(days=days_back)).strftime("%d-%b-%Y")
+        status, data = mail.search(None, f'(SINCE "{since_date}")')
+        if status == "OK" and data and data[0]:
+            msg_ids = data[0].split()
+
+    if not msg_ids:
+        print("[INFO] Nessun messaggio recente relativo a Virtuale o UniBo trovato nella casella.")
         try:
             mail.logout()
         except Exception:
             pass
         return []
 
-    msg_ids = data[0].split()
-    print(f"[INFO] Trovate {len(msg_ids)} email negli ultimi {days_back} giorni. Analisi avvisi Virtuale...")
+    print(f"[INFO] Trovate {len(msg_ids)} email candidate. Analisi dettagliata...")
 
     avvisi = []
-    # Analizza i messaggi più recenti
     for num in reversed(msg_ids[-50:]):
         try:
             res, msg_data = mail.fetch(num, "(RFC822)")
@@ -245,16 +298,16 @@ def fetch_virtuale_from_gmail(user: str, app_password: str, imap_server: str = "
             sender = decode_mime_header(msg.get("From", ""))
             msg_id = msg.get("Message-ID", "").strip() or f"hash_{hash(subject + sender)}"
 
-            # Estrai corpo
             body_text, body_html = extract_email_payload(msg)
             combined_text = (subject + " " + sender + " " + body_text + " " + body_html).lower()
 
-            # Filtra: verifichiamo se proviene da Virtuale o contiene avvisi UniBo
+            # Verifica provenienza da Virtuale
             is_virtuale = (
                 "virtuale.unibo.it" in combined_text or
                 "virtuale" in sender.lower() or
                 "virtuale" in subject.lower() or
-                ("unibo.it" in sender.lower() and any(c[0] in combined_text for c in STILE_CORSI))
+                any(doc[0] in combined_text for doc in DOCENTI_CORSI) or
+                any(c[0] in combined_text for c in STILE_CORSI)
             )
             if not is_virtuale:
                 continue
@@ -271,17 +324,8 @@ def fetch_virtuale_from_gmail(user: str, app_password: str, imap_server: str = "
                 dt_pub = datetime.now(timezone.utc)
             dt_rome = dt_pub.astimezone(ROME_TZ)
 
-            # Estrai materia e titolo
-            materia, titolo = detect_materia_from_subject_or_text(subject, body_text)
-
-            # Pulisci autore
-            autore = re.sub(r"(?i)\s*(?:\(tramite\s+virtuale\)|via\s+virtuale|<.*?>)", "", sender).strip()
-            if not autore or "virtuale" in autore.lower():
-                m_from = re.search(r"(?i)da:\s*([^<\n\r]+)", body_text)
-                if m_from:
-                    autore = m_from.group(1).strip()
-                else:
-                    autore = "Docente del corso"
+            # Estrai materia, titolo e autore
+            materia, titolo, autore = detect_materia_from_subject_or_text(subject, body_text, sender)
 
             # Pulisci testo e link
             testo_pulito, link = clean_moodle_email_body(body_text, body_html)
@@ -305,7 +349,7 @@ def fetch_virtuale_from_gmail(user: str, app_password: str, imap_server: str = "
     except Exception:
         pass
 
-    print(f"[INFO] Estratti {len(avvisi)} avvisi pertinenti di Virtuale dalla posta.")
+    print(f"[INFO] Estratti {len(avvisi)} avvisi di Virtuale dalla casella di posta.")
     return avvisi
 
 
@@ -573,7 +617,7 @@ def main():
     # Esecuzione controllo via Email / IMAP
     if email_user and email_pass:
         print(f"\n[INFO] Controllo posta IMAP ({imap_server}) per {email_user}...")
-        mail_items = fetch_virtuale_from_gmail(email_user, email_pass, imap_server=imap_server, days_back=5)
+        mail_items = fetch_virtuale_from_gmail(email_user, email_pass, imap_server=imap_server, days_back=7)
         for item in mail_items:
             item_id = item["id"]
             if item_id not in storico:
@@ -585,11 +629,10 @@ def main():
                     "data_iso": item["data_iso"],
                     "first_seen": adesso_roma.isoformat(),
                 }
-                if not is_first_run:
-                    nuovi_da_notificare.append({
-                        "materia": item["materia"],
-                        "avviso": item
-                    })
+                nuovi_da_notificare.append({
+                    "materia": item["materia"],
+                    "avviso": item
+                })
 
     # Esecuzione controllo via RSS (se configurato)
     if feeds:
@@ -607,14 +650,15 @@ def main():
                         "data_iso": item["data_iso"],
                         "first_seen": adesso_roma.isoformat(),
                     }
-                    if not is_first_run:
-                        nuovi_da_notificare.append({
-                            "materia": materia,
-                            "avviso": item
-                        })
+                    nuovi_da_notificare.append({
+                        "materia": materia,
+                        "avviso": item
+                    })
 
-    if is_first_run:
-        print("\n[INFO] Primo avvio: memorizzati tutti gli avvisi storici senza notificare per evitare spam iniziale.")
+    # Se è il primissimo avvio e sono stati trovati tantissimi avvisi storici vecchi,
+    # memorizzali senza spammare decine di messaggi; se sono solo 1 o 2 (es. test), inviali subito.
+    if is_first_run and len(nuovi_da_notificare) > 3:
+        print(f"\n[INFO] Primo avvio: memorizzati {len(nuovi_da_notificare)} avvisi storici senza notificare per evitare spam.")
         salva_avvisi_visti(storico)
         return
 
