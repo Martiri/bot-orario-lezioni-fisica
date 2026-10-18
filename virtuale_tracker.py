@@ -301,13 +301,31 @@ def fetch_virtuale_from_gmail(user: str, app_password: str, imap_server: str = "
             body_text, body_html = extract_email_payload(msg)
             combined_text = (subject + " " + sender + " " + body_text + " " + body_html).lower()
 
-            # Verifica provenienza da Virtuale
-            is_virtuale = (
-                "virtuale.unibo.it" in combined_text or
-                "virtuale" in sender.lower() or
-                "virtuale" in subject.lower() or
-                any(doc[0] in combined_text for doc in DOCENTI_CORSI) or
-                any(c[0] in combined_text for c in STILE_CORSI)
+            sender_lower = sender.lower()
+            body_lower = (body_text + " " + body_html).lower()
+            subj_lower = subject.lower()
+
+            # L'email deve necessariamente provenire da UniBo o riferirsi inequivocabilmente a Virtuale
+            has_unibo_source = (
+                "unibo.it" in sender_lower or
+                "virtuale.unibo.it" in body_lower or
+                "(da virtuale)" in sender_lower or
+                "(tramite virtuale)" in sender_lower or
+                "ricevuto su 'virtuale'" in body_lower or
+                "ricevuto su \"virtuale\"" in body_lower or
+                "forum di virtuale" in body_lower
+            )
+
+            is_virtuale = has_unibo_source and (
+                "virtuale.unibo.it" in body_lower or
+                "noreply.virtuale@unibo.it" in sender_lower or
+                "virtuale@unibo.it" in sender_lower or
+                "(da virtuale)" in sender_lower or
+                "(tramite virtuale)" in sender_lower or
+                "ricevuto su 'virtuale'" in body_lower or
+                "ricevuto su \"virtuale\"" in body_lower or
+                any(cod in subj_lower for cod in CODICI_CORSI) or
+                (any(doc[0] in sender_lower for doc in DOCENTI_CORSI) and "unibo.it" in sender_lower)
             )
             if not is_virtuale:
                 continue
