@@ -428,140 +428,6 @@ def export_ics(schedule: list, file_path: str):
     with open(file_path, "w", encoding="utf-8") as f:
         f.write("\r\n".join(lines))
 
-def send_telegram_notification(token: str, chat_id: str, message_text: str, files_to_send: list):
-    """Invia il riassunto della notifica su Telegram e allega i file CSV e ICS scaricabili con 1 tap."""
-    base_url = f"https://api.telegram.org/bot{token}"
-    
-    # Tronca se supera il limite Telegram (4096 caratteri)
-    if len(message_text) > 4000:
-        message_text = message_text[:3950] + "\n\n<i>...elenco troncato per limite caratteri. Scarica la tabella CSV allegata per i dettagli completi.</i>"
-        
-    # 1. Invia messaggio di testo
-    msg_url = f"{base_url}/sendMessage"
-    payload = {
-        "chat_id": chat_id,
-        "text": message_text,
-        "parse_mode": "HTML",
-        "disable_web_page_preview": True
-    }
-    data = urllib.parse.urlencode(payload).encode("utf-8")
-    req = urllib.request.Request(msg_url, data=data, headers={"Content-Type": "application/x-www-form-urlencoded"})
-    try:
-        with urllib.request.urlopen(req) as resp:
-            print("[INFO] Notifica Telegram inviata con successo!")
-    except Exception as e:
-        print(f"[ERROR] Errore invio messaggio Telegram: {e}")
-        return
-
-    # 2. Invia i documenti allegati scaricabili
-    for file_path in files_to_send:
-        if not os.path.exists(file_path):
-            continue
-        filename = os.path.basename(file_path)
-        boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
-        
-        with open(file_path, "rb") as f:
-            file_bytes = f.read()
-            
-        body = []
-        body.append(f"--{boundary}".encode("utf-8"))
-        body.append(f'Content-Disposition: form-data; name="chat_id"'.encode("utf-8"))
-        body.append(b"")
-        body.append(str(chat_id).encode("utf-8"))
-        
-        body.append(f"--{boundary}".encode("utf-8"))
-        body.append(f'Content-Disposition: form-data; name="document"; filename="{filename}"'.encode("utf-8"))
-        body.append(b"Content-Type: application/octet-stream")
-        body.append(b"")
-        body.append(file_bytes)
-        body.append(f"--{boundary}--".encode("utf-8"))
-        body.append(b"")
-        
-        full_body = b"\r\n".join(body)
-        doc_url = f"{base_url}/sendDocument"
-        req = urllib.request.Request(
-            doc_url, 
-            data=full_body, 
-            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
-        )
-        try:
-            with urllib.request.urlopen(req) as resp:
-                print(f"[INFO] Allegato {filename} inviato con successo su Telegram!")
-        except Exception as e:
-            print(f"[WARN] Impossibile inviare allegato {filename} su Telegram: {e}")
-
-def send_ntfy_notification(topic: str, message_text: str, title: str):
-    """Invia notifica push su smartphone via ntfy.sh (senza registrazione né bot)."""
-    url = f"https://ntfy.sh/{topic}"
-    data = message_text.encode("utf-8")
-    req = urllib.request.Request(url, data=data, headers={
-        "Title": title,
-        "Priority": "high",
-        "Tags": "school_satchel,bell"
-    })
-    try:
-        with urllib.request.urlopen(req) as resp:
-            print("[INFO] Notifica ntfy.sh inviata con successo!")
-    except Exception as e:
-        print(f"[WARN] Errore invio ntfy.sh: {e}")
-
-def build_notification_text(today_lessons: list, week_lessons: list, changes: list, is_first_run: bool, now_dt: datetime) -> str:
-    """Formatta il messaggio di notifica notturna delle 01:30."""
-    date_str = now_dt.strftime("%d/%m/%Y")
-    day_name = GIORNI_SETTIMANA[now_dt.weekday()]
-    
-    parts = []
-    parts.append(f"<b>📚 ORARIO LEZIONI FISICA - {day_name} {date_str}</b>\n")
-    
-    # 1. VARIAZIONI DI AULA O ORARIO (Massima visibilità)
-    if is_first_run:
-        parts.append("ℹ️ <i>Prima esecuzione: calendario inizializzato con successo. Da domani riceverai un avviso immediato per qualsiasi modifica di aula o orario.</i>\n")
-    elif changes:
-        parts.append("🚨 <b>ATTENZIONE: RILEVATE VARIAZIONI!</b>")
-        for ch in changes[:8]:  # Mostra fino a 8 modifiche nel messaggio testuale
-            if ch["tipo"] == "CAMBIO_AULA":
-                parts.append(f"• 🏛️ <b>CAMBIO AULA</b> - <b>{ch['corso']}</b>:\n  Il {ch['data']} ({ch['giorno']} {ch['orario']}):\n  Da: <s>{ch['vecchio']}</s>\n  ➡️ A: <b>{ch['nuovo']}</b>")
-            elif ch["tipo"] == "CAMBIO_ORARIO":
-                parts.append(f"• ⏰ <b>CAMBIO ORARIO</b> - <b>{ch['corso']}</b>:\n  Il {ch['data']} ({ch['giorno']}):\n  Da: <s>{ch['vecchio']}</s> ➡️ A: <b>{ch['nuovo']}</b>\n  Aula: {ch.get('aula', '')}")
-            elif ch["tipo"] == "CANCELLAZIONE":
-                parts.append(f"• ❌ <b>ANNULLAMENTO</b>:\n  {ch['dettagli']}")
-            elif ch["tipo"] == "NUOVA_LEZIONE":
-                parts.append(f"• 🆕 <b>NUOVA LEZIONE</b>:\n  {ch['dettagli']}")
-            elif ch["tipo"] == "NUOVA_NOTA":
-                parts.append(f"• 📝 <b>AVVISO DOCENTE</b>: {ch['dettagli']}")
-        if len(changes) > 8:
-            parts.append(f"<i>...e altre {len(changes)-8} variazioni (consulta il file CSV allegato).</i>")
-        parts.append("")
-    else:
-        parts.append("✅ <i>Nessuna variazione di aula o orario rilevata.</i>\n")
-        
-    # 2. LEZIONI DI OGGI
-    parts.append(f"<b>📅 Lezioni di Oggi ({day_name}):</b>")
-    if not today_lessons:
-        parts.append("🏖️ <i>Nessuna lezione in programma per oggi.</i>\n")
-    else:
-        for l in today_lessons:
-            chan_badge = f" [{l['canale']}]" if l['canale'] != "TUTTI" else ""
-            parts.append(f"• <b>{l['orario']}</b> | <b>{l['corso']}</b>{chan_badge}")
-            parts.append(f"   🏛️ <b>{l['aula']}</b>")
-            if l['indirizzo']:
-                parts.append(f"   📍 <small>{l['indirizzo']}</small>")
-            parts.append(f"   👨‍🏫 {l['docente']}")
-            if l['note']:
-                parts.append(f"   ⚠️ <i>Nota: {l['note']}</i>")
-            parts.append("")
-            
-    # 3. PROSSIME LEZIONI DELLA SETTIMANA
-    if not today_lessons and week_lessons:
-        parts.append("<b>🗓️ Prossime lezioni nei prossimi giorni:</b>")
-        for l in week_lessons[:5]:
-            chan_badge = f" [{l['canale']}]" if l['canale'] != "TUTTI" else ""
-            parts.append(f"• {l['giorno']} {l['data'][8:10]}/{l['data'][5:7]} ({l['orario']}): <b>{l['corso']}</b>{chan_badge} in {l['aula']}")
-        parts.append("")
-
-    parts.append("📎 <i>In allegato la tabella aggiornata in formato CSV (apribile in Excel) e il file calendario .ICS.</i>")
-    return "\n".join(parts)
-
 def build_issue_markdown(today_lessons, week_lessons, changes, is_first_run, now_dt):
     """Costruisce il titolo e il corpo formattato in Markdown per la Issue di GitHub."""
     date_str = now_dt.strftime("%d/%m/%Y")
@@ -651,120 +517,348 @@ def build_issue_markdown(today_lessons, week_lessons, changes, is_first_run, now
     
     return title, "\n".join(lines)
 
-def invia_issue_github(titolo, corpo, labels=None):
-    """Crea una nuova Issue nel repository GitHub assegnata all'utente per garantire l'invio immediato della notifica email."""
-    token = os.environ.get("GITHUB_TOKEN")
-    repo = os.environ.get("GITHUB_REPOSITORY")
-    if not token or not repo:
-        print("[INFO] GITHUB_TOKEN o GITHUB_REPOSITORY non presenti (salto creazione Issue GitHub).")
+# ---------------------------------------------------------------------------
+# Notifica Telegram: messaggio testuale curato + immagine settimanale (PNG)
+# ---------------------------------------------------------------------------
+
+REPO_SLUG = os.getenv("GITHUB_REPOSITORY", "Martiri/bot-orario-lezioni-fisica")
+LINK_ORARIO_HTML = f"https://htmlpreview.github.io/?https://github.com/{REPO_SLUG}/blob/main/orario_lezioni.html"
+LINK_ICS = f"https://raw.githubusercontent.com/{REPO_SLUG}/main/orario_lezioni.ics"
+ULTIMO_INVIO_FILE = os.path.join(DATA_DIR, "ultimo_invio.json")
+WEEK_PNG = os.path.join(BASE_DIR, ".settimana.png")  # file temporaneo, non committato
+ORA_MINIMA_ESECUZIONE = 7  # ora italiana minima per l'esecuzione programmata
+
+MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
+        "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+GIORNI_BREVI = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"]
+
+# Stile per materia: (parola chiave normalizzata, nome breve, emoji, colore)
+STILE_CORSI = [
+    ("meccanica quantistica", "Meccanica Quantistica", "⚛️", "#5B5BD6"),
+    ("nucleare", "Fisica Nucleare e Subnucleare", "☢️", "#E5484D"),
+    ("materia", "Fisica della Materia", "💎", "#12A594"),
+    ("elettronica", "Laboratorio di Elettronica", "🔌", "#F76B15"),
+    ("orientamento", "Attività Formativa e di Orientamento", "🧭", "#8E8C99"),
+    ("astrofisica", "Astrofisica", "🔭", "#3E63DD"),
+    ("data science", "Data Science", "📊", "#D6409F"),
+    ("relativita", "Relatività Generale", "🌌", "#6E56CF"),
+    ("mathematical methods", "Mathematical Methods", "📐", "#AD7F58"),
+]
+STILE_DEFAULT = (None, None, "📘", "#30A46C")
+PAROLE_MINUSCOLE = {"di", "da", "del", "della", "dei", "e", "ed", "in", "a", "al", "alla", "per", "con"}
+
+
+def stile_corso(corso: str):
+    norm = normalize_text(corso)
+    for chiave, nome, emoji, colore in STILE_CORSI:
+        if chiave in norm:
+            return nome, emoji, colore
+    return smart_title(corso), STILE_DEFAULT[2], STILE_DEFAULT[3]
+
+
+def smart_title(testo: str) -> str:
+    """'AULA VII PIANO (ACCESSO DA VIA X)' -> 'Aula VII Piano (Accesso da Via X)'."""
+    if not testo:
+        return ""
+    out = []
+    for i, parola in enumerate(testo.split()):
+        nuda = parola.strip("()[],.-").lower()
+        if re.fullmatch(r"[ivxlcdm]+", nuda) and len(nuda) <= 4 and nuda not in {"di", "mi", "ci", "dici"}:
+            out.append(parola.upper())
+        elif i > 0 and nuda in PAROLE_MINUSCOLE:
+            out.append(parola.lower())
+        else:
+            out.append(re.sub(r"[A-Za-zÀ-ÿ]+", lambda m: m.group(0).capitalize(), parola, count=1)
+                       if parola.isupper() or parola.islower() else parola)
+    return " ".join(out)
+
+
+def _esc(testo) -> str:
+    return (str(testo or "")).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _link_maps(indirizzo: str, testo: str) -> str:
+    if not indirizzo:
+        return f"<b>{_esc(testo)}</b>"
+    q = urllib.parse.quote_plus(indirizzo.split(" / ")[0])
+    return f'<a href="https://www.google.com/maps/search/?api=1&amp;query={q}"><b>{_esc(testo)}</b></a>'
+
+
+def _data_lunga(d: date) -> str:
+    return f"{GIORNI_SETTIMANA[d.weekday()]} {d.day} {MESI[d.month - 1]}"
+
+
+def _data_breve(data_iso: str) -> str:
+    d = date.fromisoformat(data_iso)
+    return f"{GIORNI_BREVI[d.weekday()].lower()} {d.day:02d}/{d.month:02d}"
+
+
+def _riga_variazione(ch: dict) -> str:
+    nome, emoji, _ = stile_corso(ch["corso"])
+    quando = _data_breve(ch["data"])
+    if ch["tipo"] == "CAMBIO_AULA":
+        return (f"🏛️ <b>{_esc(nome)}</b> · {quando} {ch.get('orario', '')}\n"
+                f"     <s>{_esc(smart_title(ch['vecchio']))}</s> ➜ <b>{_esc(smart_title(ch['nuovo']))}</b>")
+    if ch["tipo"] == "CAMBIO_ORARIO":
+        return (f"⏰ <b>{_esc(nome)}</b> · {quando}\n"
+                f"     <s>{_esc(ch['vecchio'])}</s> ➜ <b>{_esc(ch['nuovo'])}</b>")
+    if ch["tipo"] == "CANCELLAZIONE":
+        return f"❌ <b>{_esc(nome)}</b> · {quando} — <b>annullata</b>\n     <s>{_esc(smart_title(ch['vecchio']))}</s>"
+    if ch["tipo"] == "NUOVA_LEZIONE":
+        return f"🆕 <b>{_esc(nome)}</b> · {quando}\n     {_esc(smart_title(ch['nuovo']))}"
+    if ch["tipo"] == "NUOVA_NOTA":
+        return f"📝 <b>{_esc(nome)}</b> · {quando}\n     <i>{_esc(ch['nuovo'])}</i>"
+    return f"• {_esc(ch.get('dettagli', ''))}"
+
+
+def _minuti(hhmm: str) -> int:
+    h, m = hhmm.split(":")
+    return int(h) * 60 + int(m)
+
+
+def build_telegram_message(today_lessons, upcoming_lessons, changes, is_first_run, now_dt, canale) -> str:
+    """Messaggio HTML del mattino: variazioni in evidenza, lezioni di oggi, prossima lezione."""
+    oggi = now_dt.date()
+    righe = [f"📚 <b>{_data_lunga(oggi)}</b>",
+             f"<i>Fisica 3° anno · canale {_esc(canale)}</i>", ""]
+
+    if is_first_run:
+        righe += ["ℹ️ <i>Calendario inizializzato: da domani ti avviso di ogni cambio di aula o orario.</i>", ""]
+    elif changes:
+        righe.append(f"🚨 <b>Variazioni rilevate ({len(changes)})</b>")
+        for ch in changes[:10]:
+            righe.append(_riga_variazione(ch))
+        if len(changes) > 10:
+            righe.append(f"<i>…e altre {len(changes) - 10}</i>")
+        righe.append("")
+
+    if today_lessons:
+        inizio, fine = today_lessons[0]["ora_inizio"], max(l["ora_fine"] for l in today_lessons)
+        n = len(today_lessons)
+        righe.append(f"🗓 <b>Oggi · {n} lezion{'e' if n == 1 else 'i'}</b>  <i>({inizio} → {fine})</i>")
+        righe.append("")
+        precedente_fine = None
+        for l in today_lessons:
+            if precedente_fine and _minuti(l["ora_inizio"]) - _minuti(precedente_fine) >= 60:
+                righe.append(f"☕ <i>pausa {precedente_fine}–{l['ora_inizio']}</i>")
+                righe.append("")
+            nome, emoji, _ = stile_corso(l["corso"])
+            canale_txt = f" <i>[{l['canale']}]</i>" if l["canale"] not in ("TUTTI", canale) else ""
+            righe.append(f"{emoji} <code>{l['ora_inizio']}–{l['ora_fine']}</code>  <b>{_esc(nome)}</b>{canale_txt}")
+            righe.append(f"      📍 {_link_maps(l.get('indirizzo', ''), smart_title(l['aula']))}")
+            righe.append(f"      👤 {_esc(l['docente'])}")
+            if l.get("note"):
+                righe.append(f"      ⚠️ <i>{_esc(l['note'])}</i>")
+            righe.append("")
+            precedente_fine = l["ora_fine"]
+    else:
+        righe += ["🏖️ <b>Nessuna lezione oggi</b>", ""]
+
+    # Prossimo giorno con lezioni
+    prossime = [l for l in upcoming_lessons if l["data"] > oggi.isoformat()]
+    if prossime:
+        giorno = prossime[0]["data"]
+        del_giorno = [l for l in prossime if l["data"] == giorno]
+        d = date.fromisoformat(giorno)
+        etichetta = "Domani" if d == oggi + timedelta(days=1) else _data_lunga(d)
+        materie = ", ".join(dict.fromkeys(stile_corso(l["corso"])[1] for l in del_giorno))
+        righe.append(f"⏭️ <b>{etichetta}</b>: {len(del_giorno)} lezion{'e' if len(del_giorno) == 1 else 'i'} "
+                     f"dalle {del_giorno[0]['ora_inizio']}  {materie}")
+
+    righe.append("━━━━━━━━━━━━━━")
+    righe.append(f'🗂 <a href="{LINK_ORARIO_HTML}">Orario completo</a> · 📅 <a href="{LINK_ICS}">Calendario .ics</a>')
+
+    testo = "\n".join(righe)
+    if len(testo) > 4000:
+        testo = testo[:3900] + "\n<i>…messaggio troncato</i>"
+    return testo
+
+
+def render_week_png(schedule: list, week_start: date, today: date, changes: list, canale: str, file_path: str) -> bool:
+    """Disegna la griglia settimanale stile calendario (colori per materia). True se generata."""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from matplotlib.patches import FancyBboxPatch
+        import textwrap
+    except ImportError:
+        print("[WARN] matplotlib non installato: salto l'immagine settimanale.")
         return False
 
-    if labels is None:
-        labels = ["orario-lezioni"]
+    giorni = [week_start + timedelta(days=i) for i in range(6)]
+    lezioni = [l for l in schedule if giorni[0].isoformat() <= l["data"] <= giorni[-1].isoformat()]
+    if not any(l["data"] == giorni[5].isoformat() for l in lezioni):
+        giorni = giorni[:5]  # sabato solo se serve
+    if not lezioni:
+        return False
 
-    headers = {
-        "Authorization": f"token {token}",
-        "Accept": "application/vnd.github.v3+json",
-        "User-Agent": "OrarioFisicaBot",
-        "Content-Type": "application/json"
-    }
+    variate = {(c["data"], normalize_text(c["corso"])) for c in changes if c["tipo"] != "CANCELLAZIONE"}
+    h_min = min(8, min(_minuti(l["ora_inizio"]) // 60 for l in lezioni))
+    h_max = max(18, -(-max(_minuti(l["ora_fine"]) for l in lezioni) // 60))
 
-    owner = os.environ.get("GITHUB_REPOSITORY_OWNER") or (repo.split("/")[0] if "/" in repo else "Martiri")
+    BG, GRID, TXT, MUTED, ACCENT = "#F7F8FA", "#E3E5EA", "#1C2024", "#80838D", "#BB2E29"
+    n = len(giorni)
+    fig = plt.figure(figsize=(2.3 * n + 1.2, 0.62 * (h_max - h_min) + 1.9), dpi=170)
+    fig.patch.set_facecolor(BG)
+    ax = fig.add_axes([0.065, 0.03, 0.925, 0.80])
+    ax.set_facecolor("white")
+    ax.set_xlim(0, n)
+    ax.set_ylim(h_max, h_min)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    ax.set_xticks([])
+    ax.set_yticks(range(h_min, h_max + 1))
+    ax.set_yticklabels([f"{h:02d}:00" for h in range(h_min, h_max + 1)], fontsize=8.5, color=MUTED)
+    ax.tick_params(axis="y", length=0, pad=6)
+    for h in range(h_min, h_max + 1):
+        ax.axhline(h, color=GRID, lw=0.8, zorder=0)
+    for i in range(1, n):
+        ax.axvline(i, color=GRID, lw=0.8, zorder=0)
 
-    # 1. Chiudi tutte le issue precedenti aperte con questa etichetta per mantenere pulito il repository
+    # Titolo e intestazioni dei giorni
+    fine_sett = giorni[-1]
+    periodo = (f"{giorni[0].day}–{fine_sett.day} {MESI[fine_sett.month - 1]} {fine_sett.year}"
+               if giorni[0].month == fine_sett.month else
+               f"{giorni[0].day} {MESI[giorni[0].month - 1]} – {fine_sett.day} {MESI[fine_sett.month - 1]} {fine_sett.year}")
+    fig.text(0.065, 0.955, "Orario della settimana", fontsize=17, fontweight="bold", color=TXT, va="center")
+    fig.text(0.065, 0.915, f"{periodo}  ·  Fisica 3° anno  ·  canale {canale}", fontsize=10, color=MUTED, va="center")
+    for i, g in enumerate(giorni):
+        is_oggi = g == today
+        x = 0.065 + 0.925 * (i + 0.5) / n
+        if is_oggi:
+            ax.add_patch(plt.Rectangle((i, h_min), 1, h_max - h_min, color="#FFF4F2", zorder=0.5))
+        fig.text(x, 0.855, f"{GIORNI_BREVI[g.weekday()]} {g.day:02d}/{g.month:02d}", ha="center", va="center",
+                 fontsize=11, fontweight="bold", color="white" if is_oggi else TXT,
+                 bbox=dict(boxstyle="round,pad=0.35", fc=ACCENT, ec="none") if is_oggi else None)
+
+    # Corsie per lezioni sovrapposte nello stesso giorno
+    for i, g in enumerate(giorni):
+        del_giorno = sorted([l for l in lezioni if l["data"] == g.isoformat()], key=lambda l: l["ora_inizio"])
+        corsie_fine = []
+        assegnate = []
+        for l in del_giorno:
+            s = _minuti(l["ora_inizio"])
+            for k, fine in enumerate(corsie_fine):
+                if fine <= s:
+                    corsie_fine[k] = _minuti(l["ora_fine"])
+                    break
+            else:
+                k = len(corsie_fine)
+                corsie_fine.append(_minuti(l["ora_fine"]))
+            assegnate.append((l, k))
+        n_corsie = max(1, len(corsie_fine))
+        w = 1 / n_corsie
+
+        for l, k in assegnate:
+            nome, _, colore = stile_corso(l["corso"])
+            y0 = _minuti(l["ora_inizio"]) / 60
+            y1 = _minuti(l["ora_fine"]) / 60
+            x0 = i + k * w + 0.035
+            passata = g < today
+            variata = (l["data"], normalize_text(l["corso"])) in variate
+            ax.add_patch(FancyBboxPatch(
+                (x0, y0 + 0.04), w - 0.07, (y1 - y0) - 0.08,
+                boxstyle="round,pad=0,rounding_size=0.06", mutation_aspect=0.6,
+                fc=colore, ec="#E5484D" if variata else "none", lw=2.6 if variata else 0,
+                alpha=0.45 if passata else 1, zorder=2))
+            larg = max(10, int(22 * w))
+            testo_nome = "\n".join(textwrap.wrap(nome, larg)[:2])
+            aula = smart_title(l["aula"]).split(" (")[0]
+            testo_aula = "\n".join(textwrap.wrap(aula, larg + 2)[:2])
+            cx = x0 + 0.035
+            ax.text(cx, y0 + 0.14, testo_nome, fontsize=8.6, fontweight="bold", color="white",
+                    va="top", ha="left", zorder=3, linespacing=1.15)
+            n_righe_nome = testo_nome.count("\n") + 1
+            y_info = y0 + 0.14 + 0.19 * n_righe_nome + 0.05
+            if y_info < y1 - 0.2:
+                ax.text(cx, y_info, f"{l['ora_inizio']}–{l['ora_fine']}", fontsize=7.6, color="white",
+                        va="top", ha="left", zorder=3, alpha=0.95)
+            if y_info + 0.22 < y1 - 0.2:
+                ax.text(cx, y_info + 0.22, testo_aula, fontsize=7.2, color="white", va="top", ha="left",
+                        zorder=3, alpha=0.9, linespacing=1.1)
+            if variata:
+                ax.text(x0 + w - 0.1, y0 + 0.12, "VARIATA", fontsize=6.5, fontweight="bold", color="#E5484D",
+                        ha="right", va="top", zorder=4,
+                        bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none"))
+
+    fig.savefig(file_path, facecolor=BG)
+    plt.close(fig)
+    return True
+
+
+def _telegram_request(method: str, fields: dict, file_field: str = None, file_path: str = None) -> bool:
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    url = f"https://api.telegram.org/bot{token}/{method}"
+    if file_field:
+        boundary = "----OrarioFisicaBoundary7MA4YWxkTrZu0gW"
+        body = b""
+        for k, v in fields.items():
+            body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n").encode("utf-8")
+        with open(file_path, "rb") as f:
+            contenuto = f.read()
+        body += (f"--{boundary}\r\nContent-Disposition: form-data; name=\"{file_field}\"; "
+                 f"filename=\"{os.path.basename(file_path)}\"\r\nContent-Type: image/png\r\n\r\n").encode("utf-8")
+        body += contenuto + f"\r\n--{boundary}--\r\n".encode("utf-8")
+        headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
+    else:
+        body = urllib.parse.urlencode(fields).encode("utf-8")
+        headers = {"Content-Type": "application/x-www-form-urlencoded"}
+    req = urllib.request.Request(url, data=body, headers=headers)
     try:
-        label_query = labels[0] if labels else "orario-lezioni"
-        list_url = f"https://api.github.com/repos/{repo}/issues?labels={label_query}&state=open&per_page=30"
-        req = urllib.request.Request(list_url, headers=headers, method="GET")
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            if resp.status == 200:
-                issues = json.loads(resp.read().decode("utf-8"))
-                for iss in issues:
-                    close_url = f"https://api.github.com/repos/{repo}/issues/{iss['number']}"
-                    close_req = urllib.request.Request(
-                        close_url,
-                        data=json.dumps({"state": "closed"}).encode("utf-8"),
-                        headers=headers,
-                        method="PATCH"
-                    )
-                    try:
-                        with urllib.request.urlopen(close_req, timeout=10) as cresp:
-                            if cresp.status == 200:
-                                print(f"[INFO] Chiusa precedente issue archiviata #{iss['number']}")
-                    except Exception:
-                        pass
-    except Exception as e:
-        print(f"[WARN] Impossibile verificare/chiudere issue precedenti: {e}")
-
-    # 2. Crea SEMPRE una NUOVA Issue assegnata all'owner
-    # In GitHub, l'apertura di una nuova issue con assegnatario genera l'invio dell'email di notifica con il corpo completo della issue
-    create_url = f"https://api.github.com/repos/{repo}/issues"
-    payload = {
-        "title": titolo,
-        "body": corpo,
-        "labels": labels,
-        "assignees": [owner] if owner else []
-    }
-    data_bytes = json.dumps(payload).encode("utf-8")
-    
-    try:
-        req = urllib.request.Request(create_url, data=data_bytes, headers=headers, method="POST")
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            if resp.status in (200, 201):
-                res_data = json.loads(resp.read().decode("utf-8"))
-                print(f"[SUCCESS] Issue GitHub creata con successo: #{res_data.get('number')} - {titolo}")
-                return True
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.status == 200
     except urllib.error.HTTPError as e:
-        if e.code == 422:
-            # Fallback se assignees o labels non sono accettati
-            print("[WARN] Fallback creazione issue senza assignees/labels...")
-            payload_fallback = {
-                "title": titolo,
-                "body": corpo
-            }
-            try:
-                fb_bytes = json.dumps(payload_fallback).encode("utf-8")
-                req = urllib.request.Request(create_url, data=fb_bytes, headers=headers, method="POST")
-                with urllib.request.urlopen(req, timeout=15) as resp:
-                    if resp.status in (200, 201):
-                        res_data = json.loads(resp.read().decode("utf-8"))
-                        print(f"[SUCCESS] Issue GitHub creata con fallback: #{res_data.get('number')} - {titolo}")
-                        return True
-            except Exception as e2:
-                print(f"[ERRORE] Errore creazione Issue GitHub fallback: {e2}")
-        else:
-            print(f"[ERRORE] Errore HTTP creazione Issue GitHub ({e.code}): {e.reason}")
+        print(f"[ERROR] Telegram {method}: {e.code} {e.read().decode('utf-8', 'ignore')[:300]}")
     except Exception as e:
-        print(f"[ERRORE] Errore connessione Issue GitHub: {e}")
+        print(f"[ERROR] Telegram {method}: {e}")
     return False
+
+
+def carica_ultimo_invio() -> dict:
+    try:
+        with open(ULTIMO_INVIO_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+            return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
 
 def main():
     cfg = load_config()
     os.makedirs(DATA_DIR, exist_ok=True)
-    
+
     now_rome = datetime.now(ROME_TZ)
     today_str = now_rome.strftime("%Y-%m-%d")
-    
+    canale = cfg.get("canale", "ALL")
+    github_event = os.getenv("GITHUB_EVENT_NAME", "")
+    forza = os.getenv("FORCE_SEND", "").lower() in ("1", "true", "yes")
+
     print(f"[INFO] Avvio tracciamento orari Fisica (UniBo)")
     print(f"[INFO] Data e ora attuale a Roma: {today_str} {now_rome.strftime('%H:%M:%S')}")
-    print(f"[INFO] Canale impostato: {cfg.get('canale', 'ALL')}")
+    print(f"[INFO] Canale impostato: {canale}")
+
+    # Guardia per il doppio cron (ora legale/solare): una sola esecuzione al giorno dopo le 07:00
+    ultimo = carica_ultimo_invio()
+    if github_event == "schedule":
+        if now_rome.hour < ORA_MINIMA_ESECUZIONE:
+            print(f"[INFO] Sono le {now_rome.strftime('%H:%M')}: attendo il cron successivo (>= {ORA_MINIMA_ESECUZIONE}:00).")
+            return
+        if ultimo.get("ultima_esecuzione") == today_str:
+            print("[INFO] Esecuzione di oggi già completata: salto per evitare doppioni.")
+            return
+
     # Caricamento storico precedente
     previous_schedule = []
     is_first_run = True
-    last_updated_dt = None
     if os.path.exists(PREVIOUS_SCHEDULE_FILE):
         try:
             with open(PREVIOUS_SCHEDULE_FILE, "r", encoding="utf-8") as f:
                 state_data = json.load(f)
                 # Verifica compatibilità canale per evitare falsi positivi al cambio canale
-                if isinstance(state_data, dict) and state_data.get("canale") == cfg.get("canale"):
+                if isinstance(state_data, dict) and state_data.get("canale") == canale:
                     previous_schedule = state_data.get("lessons", [])
                     is_first_run = False
-                    if state_data.get("last_updated"):
-                        try:
-                            last_updated_dt = datetime.fromisoformat(state_data["last_updated"])
-                        except Exception:
-                            pass
                 elif isinstance(state_data, list):
                     previous_schedule = state_data
                     is_first_run = False
@@ -772,27 +866,10 @@ def main():
             print(f"[WARN] Impossibile leggere {PREVIOUS_SCHEDULE_FILE}: {e}")
             is_first_run = True
 
-    # Controllo orario per esecuzione notturna pianificata alle 01:30 italiane (Europe/Rome):
-    # - In estate con ora legale (CEST, UTC+2): 01:30 italiane = 23:30 UTC del giorno precedente
-    # - In inverno con ora solare (CET, UTC+1):  01:30 italiane = 00:30 UTC
-    github_event = os.getenv("GITHUB_EVENT_NAME", "")
-    if github_event == "schedule":
-        is_dst = bool(now_rome.dst())
-        if is_dst and now_rome.hour >= 2:
-            if last_updated_dt and (now_rome - last_updated_dt).total_seconds() < 14400: # 4 ore
-                print(f"[INFO] Esecuzione notturna delle 01:30 già completata alle {last_updated_dt.strftime('%H:%M:%S')}. Salto questo ciclo delle {now_rome.strftime('%H:%M')} per evitare notifiche duplicate.")
-                return
-        elif not is_dst and now_rome.hour == 0:
-            print(f"[INFO] Ora solare attiva. L'orario attuale ({now_rome.strftime('%H:%M')}) è antecedente all'1:30 italiana. Salto questo ciclo in attesa delle 01:30.")
-            return
-
-    # Esecuzione e notifica attive ad ogni ciclo
-    allow_notification = True
-
     # Finestra di interrogazione: ultimi 7 giorni fino a +120 giorni (copre l'intero semestre)
     start_date = (now_rome.date() - timedelta(days=7)).strftime("%Y-%m-%d")
     end_date = (now_rome.date() + timedelta(days=120)).strftime("%Y-%m-%d")
-    
+
     print(f"[INFO] Download orari dall'API principale ({start_date} -> {end_date})...")
     raw_events = fetch_schedule(
         api_url=cfg["api_url"],
@@ -819,10 +896,14 @@ def main():
             raw_events.extend(extra_events)
 
     print(f"[INFO] Totale complessivo eventi acquisiti: {len(raw_events)}.")
-    
-    current_schedule = parse_events(raw_events, cfg["target_courses"], cfg.get("canale", "ALL"))
+    if not raw_events and previous_schedule:
+        # API irraggiungibile: non sovrascriviamo lo storico (eviterebbe falsi "annullamenti")
+        print("[ERRORE] Nessun evento scaricato dall'API UniBo: interrompo senza modificare lo storico.")
+        sys.exit(1)
+
+    current_schedule = parse_events(raw_events, cfg["target_courses"], canale)
     print(f"[INFO] {len(current_schedule)} lezioni corrispondono ai corsi seguiti.")
-            
+
     # Rilevamento variazioni
     changes = detect_schedule_changes(previous_schedule, current_schedule, today_str, target_courses=cfg.get("target_courses"))
     if changes:
@@ -831,76 +912,86 @@ def main():
             print("  *", ch["dettagli"])
     else:
         print("[INFO] Nessuna variazione rilevata rispetto al calendario precedente.")
-        
-    # Salvataggio dello stato attuale strutturato
-    state_to_save = {
-        "canale": cfg.get("canale", "ALL"),
-        "last_updated": now_rome.isoformat(),
-        "lessons": current_schedule
-    }
-    with open(PREVIOUS_SCHEDULE_FILE, "w", encoding="utf-8") as f:
-        json.dump(state_to_save, f, indent=2, ensure_ascii=False)
-    print(f"[INFO] Stato aggiornato salvato in {PREVIOUS_SCHEDULE_FILE}")
-    
+
     # Generazione tabelle e file
     today_lessons = [l for l in current_schedule if l["data"] == today_str]
     week_end_str = (now_rome.date() + timedelta(days=7)).strftime("%Y-%m-%d")
     week_lessons = [l for l in current_schedule if today_str <= l["data"] <= week_end_str]
-    
+
     export_csv(current_schedule, OUTPUT_CSV)
     export_markdown_table(today_lessons, f"Lezioni di Oggi - {GIORNI_SETTIMANA[now_rome.weekday()]} {today_str}", OUTPUT_MD_OGGI)
     export_markdown_table(week_lessons, f"Orario della Settimana ({today_str} - {week_end_str})", OUTPUT_MD_SETTIMANA)
     export_markdown_table(current_schedule, "Calendario Completo Lezioni", OUTPUT_MD_COMPLETO)
     export_html_table(current_schedule, f"Orario Lezioni Fisica 3° Anno - Aggiornato al {today_str}", OUTPUT_HTML)
     export_ics(current_schedule, OUTPUT_ICS)
-    
-    print(f"[INFO] File generati con successo:")
-    print(f"  - CSV scaricabile: {OUTPUT_CSV}")
-    print(f"  - Calendario iCal: {OUTPUT_ICS}")
-    print(f"  - HTML visuale:   {OUTPUT_HTML}")
-    print(f"  - Markdown oggi:  {OUTPUT_MD_OGGI}")
-    print(f"  - Markdown sett.: {OUTPUT_MD_SETTIMANA}")
-    
-    notification_html = build_notification_text(today_lessons, week_lessons, changes, is_first_run, now_rome)
-    issue_title, issue_body = build_issue_markdown(today_lessons, week_lessons, changes, is_first_run, now_rome)
-    
-    # Scrittura riepilogo in GitHub Step Summary (se eseguito in GitHub Actions)
+    print("[INFO] File CSV / ICS / HTML / Markdown generati.")
+
+    # Riepilogo nella pagina del workflow (nessuna Issue, nessuna email)
+    _, summary_md = build_issue_markdown(today_lessons, week_lessons, changes, is_first_run, now_rome)
     github_step_summary = os.getenv("GITHUB_STEP_SUMMARY")
     if github_step_summary:
         try:
             with open(github_step_summary, "a", encoding="utf-8") as f:
-                f.write(f"\n{issue_body}\n")
-            print("[INFO] Riepilogo scritto con successo su GITHUB_STEP_SUMMARY")
+                f.write(f"\n{summary_md}\n")
         except Exception as e:
             print(f"[WARN] Impossibile scrivere su GITHUB_STEP_SUMMARY: {e}")
 
-    if allow_notification:
-        # 1. Notifica via GitHub Issue
-        if os.getenv("CREATE_GITHUB_ISSUE", "true").lower() in ("true", "1", "yes"):
-            print("[INFO] Creazione notifica via GitHub Issue...")
-            invia_issue_github(issue_title, issue_body)
+    # ---- Notifica Telegram ----
+    is_weekend = now_rome.weekday() >= 5
+    invia_testo = forza or not (is_weekend and not today_lessons and not changes)
+    oggi = now_rome.date()
+    # Settimana mostrata nell'immagine: quella corrente, o la prossima se è weekend
+    lunedi = oggi - timedelta(days=oggi.weekday())
+    if is_weekend:
+        lunedi += timedelta(days=7)
+    invia_png = forza or now_rome.weekday() == 0 or bool(changes and not is_first_run)
 
-        # 2. Notifica via Telegram
-        tg_token = os.getenv("TELEGRAM_BOT_TOKEN")
-        tg_chat_id = os.getenv("TELEGRAM_CHAT_ID")
-        ntfy_topic = os.getenv("NTFY_TOPIC")
-        
-        if tg_token and tg_chat_id:
-            print("[INFO] Invio notifica via Telegram...")
-            send_telegram_notification(tg_token, tg_chat_id, notification_html, [OUTPUT_CSV, OUTPUT_ICS])
-        else:
-            print("[INFO] TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID non configurati. Salto invio Telegram.")
-            
-        if ntfy_topic:
-            print(f"[INFO] Invio notifica push via ntfy.sh ({ntfy_topic})...")
-            plain_text = re.sub(r"<[^>]+>", "", notification_html)
-            send_ntfy_notification(ntfy_topic, plain_text, f"Orario Fisica UniBo - {today_str}")
+    upcoming = [l for l in current_schedule if l["data"] >= today_str]
+    messaggio = build_telegram_message(today_lessons, upcoming, changes, is_first_run, now_rome, canale)
+    print("\n--- ANTEPRIMA TELEGRAM ---\n")
+    print(re.sub(r"<[^>]+>", "", messaggio))
+    print("--------------------------\n")
+
+    png_ok = False
+    if invia_png:
+        png_ok = render_week_png(current_schedule, lunedi, oggi, changes, canale, WEEK_PNG)
+        print(f"[INFO] Immagine settimanale {'generata: ' + WEEK_PNG if png_ok else 'non generata (nessuna lezione)'}")
+
+    tg_configurato = bool(os.getenv("TELEGRAM_BOT_TOKEN") and os.getenv("TELEGRAM_CHAT_ID"))
+    inviato = False
+    if not invia_testo:
+        print("[INFO] Weekend senza lezioni né variazioni: nessun messaggio oggi.")
+    elif not tg_configurato:
+        print("[INFO] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID non configurati: solo anteprima.")
     else:
-        print("[INFO] Notifica non inviata in questo orario.")
+        chat_id = os.getenv("TELEGRAM_CHAT_ID")
+        inviato = _telegram_request("sendMessage", {
+            "chat_id": chat_id, "text": messaggio, "parse_mode": "HTML",
+            "disable_web_page_preview": "true",
+        })
+        if inviato and png_ok:
+            fine = lunedi + timedelta(days=4)
+            _telegram_request("sendPhoto", {
+                "chat_id": chat_id, "disable_notification": "true",
+                "caption": f"🗓 Settimana {lunedi.day:02d}/{lunedi.month:02d} – {fine.day:02d}/{fine.month:02d}",
+            }, "photo", WEEK_PNG)
+        if not inviato:
+            # Non aggiorniamo lo storico: il prossimo cron riproverà con le stesse variazioni
+            print("[ERRORE] Invio Telegram fallito.")
+            sys.exit(1)
+        print("[INFO] Notifica Telegram inviata.")
 
-    print("\n--- ANTEPRIMA NOTIFICA DELLE 01:30 ---\n")
-    print(re.sub(r"<[^>]+>", "", notification_html))
-    print("---------------------------------------\n")
+    # Salvataggio dello stato (dopo la notifica, così in caso di errore le variazioni non vanno perse)
+    with open(PREVIOUS_SCHEDULE_FILE, "w", encoding="utf-8") as f:
+        json.dump({"canale": canale, "last_updated": now_rome.isoformat(), "lessons": current_schedule},
+                  f, indent=2, ensure_ascii=False)
+    ultimo["ultima_esecuzione"] = today_str
+    if inviato:
+        ultimo["ultimo_invio"] = now_rome.isoformat(timespec="seconds")
+    with open(ULTIMO_INVIO_FILE, "w", encoding="utf-8") as f:
+        json.dump(ultimo, f, indent=2, ensure_ascii=False)
+    print(f"[INFO] Stato aggiornato salvato in {PREVIOUS_SCHEDULE_FILE}")
+
 
 if __name__ == "__main__":
     main()

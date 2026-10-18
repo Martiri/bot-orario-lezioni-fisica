@@ -2,17 +2,20 @@ name: Tracciamento Orario Lezioni Fisica UniBo
 
 on:
   schedule:
-    # Esecuzione notturna alle 01:30 ora italiana (Europe/Rome):
-    # - Con ora legale (CEST, UTC+2): 01:30 Roma = 23:30 UTC del giorno precedente
-    # - Con ora solare (CET, UTC+1):  01:30 Roma = 00:30 UTC
-    - cron: '30 23 * * *'
-    - cron: '30 0 * * *'
-
-  workflow_dispatch: # Permette di avviarlo manualmente dalla scheda Actions con 1 click
+    # Notifica unica giornaliera su Telegram alle 07:00 ora italiana.
+    # Due cron (05:00 e 06:00 UTC) coprono ora legale e solare: lo script esegue
+    # il controllo solo se a Roma sono già le 07:00 e non l'ha già fatto oggi.
+    - cron: '0 5 * * *'
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      forza_invio:
+        description: 'Invia la notifica Telegram anche se è weekend o non ci sono lezioni'
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
-  issues: write
+  contents: write  # Per salvare storico e tabelle aggiornate
 
 jobs:
   track-and-notify:
@@ -28,12 +31,18 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
 
-      - name: Esecuzione Tracciamento e Rilevamento Modifiche
+      - name: Installa le dipendenze
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Esecuzione Tracciamento e Notifica Telegram
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
+          FORCE_SEND: ${{ inputs.forza_invio }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
@@ -43,7 +52,7 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/previous_schedule.json orario_lezioni.csv orario_oggi.md orario_settimana.md orario_completo.md orario_lezioni.html orario_lezioni.ics
+          git add data/ orario_lezioni.csv orario_oggi.md orario_settimana.md orario_completo.md orario_lezioni.html orario_lezioni.ics
           if git diff --staged --quiet; then
             echo "Nessun cambiamento nei file tracciati."
           else
@@ -62,3 +71,18 @@ jobs:
             orario_lezioni.html
             orario_oggi.md
             orario_settimana.md
+
+      - name: Avviso Telegram in caso di errore
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+              --data-urlencode "parse_mode=HTML" \
+              --data-urlencode "text=⚠️ <b>Bot orario: esecuzione fallita</b>
+          <a href=\"${RUN_URL}\">Apri il log su GitHub</a>" > /dev/null
+          fi
