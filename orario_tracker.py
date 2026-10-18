@@ -525,8 +525,11 @@ REPO_SLUG = os.getenv("GITHUB_REPOSITORY", "Martiri/bot-orario-lezioni-fisica")
 LINK_ORARIO_HTML = f"https://htmlpreview.github.io/?https://github.com/{REPO_SLUG}/blob/main/orario_lezioni.html"
 LINK_ICS = f"https://raw.githubusercontent.com/{REPO_SLUG}/main/orario_lezioni.ics"
 ULTIMO_INVIO_FILE = os.path.join(DATA_DIR, "ultimo_invio.json")
+MONDAY_SCHEDULE_FILE = os.path.join(DATA_DIR, "monday_schedule.json")
+NOTIFIED_CHANGES_FILE = os.path.join(DATA_DIR, "notified_changes_this_week.json")
 WEEK_PNG = os.path.join(BASE_DIR, ".settimana.png")  # file temporaneo, non committato
-ORA_MINIMA_ESECUZIONE = 7  # ora italiana minima per l'esecuzione programmata
+ORA_MINIMA_ESECUZIONE = 6  # ora italiana minima (06:30)
+MINUTO_MINIMO_ESECUZIONE = 30
 
 MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
         "agosto", "settembre", "ottobre", "novembre", "dicembre"]
@@ -616,26 +619,117 @@ def _minuti(hhmm: str) -> int:
     return int(h) * 60 + int(m)
 
 
-def build_telegram_message(today_lessons, upcoming_lessons, changes, is_first_run, now_dt, canale) -> str:
-    """Messaggio HTML del mattino: variazioni in evidenza, lezioni di oggi, prossima lezione."""
-    oggi = now_dt.date()
-    righe = [f"📚 <b>{_data_lunga(oggi)}</b>",
-             f"<i>Fisica 3° anno · canale {_esc(canale)}</i>", ""]
+def make_change_id(ch: dict) -> str:
+    """Chiave univoca per identificare una specifica variazione."""
+    tipo = ch.get("tipo", "")
+    data = ch.get("data", "")
+    corso = normalize_text(ch.get("corso", ""))
+    canale = ch.get("canale", "")
+    vecchio = normalize_text(str(ch.get("vecchio", ""))[:30])
+    nuovo = normalize_text(str(ch.get("nuovo", ""))[:30])
+    return f"{tipo}_{data}_{corso}_{canale}_{vecchio}_{nuovo}"
 
-    if is_first_run:
-        righe += ["ℹ️ <i>Calendario inizializzato: da domani ti avviso di ogni cambio di aula o orario.</i>", ""]
-    elif changes:
-        righe.append(f"🚨 <b>Variazioni rilevate ({len(changes)})</b>")
+
+def load_monday_schedule(week_start_str: str) -> list:
+    """Carica l'orario di riferimento salvato il lunedì per la settimana corrente."""
+    if os.path.exists(MONDAY_SCHEDULE_FILE):
+        try:
+            with open(MONDAY_SCHEDULE_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict) and data.get("week_start") == week_start_str:
+                    return data.get("lessons", [])
+        except Exception as e:
+            print(f"[WARN] Impossibile leggere {MONDAY_SCHEDULE_FILE}: {e}")
+    return []
+
+
+def save_monday_schedule(week_start_str: str, lessons: list, now_iso: str):
+    """Salva l'orario di inizio settimana (lunedì) come riferimento per rilevare modifiche."""
+    os.makedirs(DATA_DIR, exist_ok=True)
+    try:
+        with open(MONDAY_SCHEDULE_FILE, "w", encoding="utf-8") as f:
+            json.dump({
+                "week_start": week_start_str,
+                "saved_at": now_iso,
+                "lessons": lessons
+            }, f, indent=2, ensure_ascii=False)
+        print(f"[INFO] Orario di riferimento di lunedì salvato in {MONDAY_SCHEDULE_FILE}")
+    except Exception as e:
+        print(f"[WARN] Errore salvataggio {MONDAY_SCHEDULE_FILE}: {e}")
+
+
+def load_notified_changes(week_start_str: str) -> set:
+    """Carica l'elenco delle variazioni già notificate durante la settimana corrente."""
+    if os.path.exists(NOTIFIED_CHANGES_FILE):
+        try:
+            with open(NOTIFIED_CHANGES_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict) and data.get("week_start") == week_start_str:
+                    return set(data.get("notified_ids", []))
+        except Exception as e:
+            print(f"[WARN] Impossibile leggere {NOTIFIED_CHANGES_FILE}: {e}")
+    return set()
+
+
+def save_notified_changes(week_start_str: str, notified_ids: set):
+    """Memorizza le variazioni notificate per evitare avvisi ripetuti."""
+    os.makedirs(DATA_DIR, exist_ok=True)
+    try:
+        with open(NOTIFIED_CHANGES_FILE, "w", encoding="utf-8") as f:
+            json.dump({
+                "week_start": week_start_str,
+                "notified_ids": sorted(list(notified_ids))
+            }, f, indent=2, ensure_ascii=False)
+    except Exception as e:
+        print(f"[WARN] Errore salvataggio {NOTIFIED_CHANGES_FILE}: {e}")
+
+
+def build_telegram_message(today_lessons, upcoming_lessons, changes, is_first_run, now_dt, canale, is_monday=False, is_variation_alert=False) -> str:
+    """Messaggio HTML: avvisi variazioni rispetto a lunedì, orario di oggi e link mappe."""
+    oggi = now_dt.date()
+
+    if is_variation_alert:
+        righe = [
+            "🚨 <b>Variazione Orario rispetto a Lunedì!</b>",
+            f"<i>Fisica 3° anno · canale {_esc(canale)} · {_data_lunga(oggi)}</i>",
+            ""
+        ]
+        righe.append(f"⚠️ <b>Dettaglio modifiche rilevate ({len(changes)}):</b>")
         for ch in changes[:10]:
             righe.append(_riga_variazione(ch))
         if len(changes) > 10:
-            righe.append(f"<i>…e altre {len(changes) - 10}</i>")
+            righe.append(f"<i>…e altre {len(changes) - 10} variazioni</i>")
         righe.append("")
+    elif is_monday:
+        righe = [
+            f"📚 <b>Lunedì {oggi.day} {MESI[oggi.month - 1]} · Orario Settimanale</b>",
+            f"<i>Fisica 3° anno · canale {_esc(canale)}</i>",
+            ""
+        ]
+        if is_first_run:
+            righe += ["ℹ️ <i>Calendario inizializzato: ogni mattina alle 06:30 controllo eventuali cambi di aula o orario rispetto all'orario iniziale.</i>", ""]
+        elif changes:
+            righe.append(f"🚨 <b>Variazioni rispetto allo storico precedente ({len(changes)})</b>")
+            for ch in changes[:10]:
+                righe.append(_riga_variazione(ch))
+            righe.append("")
+    else:
+        righe = [
+            f"📚 <b>{_data_lunga(oggi)}</b>",
+            f"<i>Fisica 3° anno · canale {_esc(canale)}</i>",
+            ""
+        ]
+        if changes:
+            righe.append(f"🚨 <b>Variazioni ({len(changes)})</b>")
+            for ch in changes[:10]:
+                righe.append(_riga_variazione(ch))
+            righe.append("")
 
     if today_lessons:
         inizio, fine = today_lessons[0]["ora_inizio"], max(l["ora_fine"] for l in today_lessons)
         n = len(today_lessons)
-        righe.append(f"🗓 <b>Oggi · {n} lezion{'e' if n == 1 else 'i'}</b>  <i>({inizio} → {fine})</i>")
+        titolo_oggi = f"🗓 <b>Lezioni di Oggi (aggiornate) · {n} lezion{'e' if n == 1 else 'i'}</b>" if is_variation_alert else f"🗓 <b>Oggi · {n} lezion{'e' if n == 1 else 'i'}</b>"
+        righe.append(f"{titolo_oggi}  <i>({inizio} → {fine})</i>")
         righe.append("")
         precedente_fine = None
         for l in today_lessons:
@@ -651,12 +745,12 @@ def build_telegram_message(today_lessons, upcoming_lessons, changes, is_first_ru
                 righe.append(f"      ⚠️ <i>{_esc(l['note'])}</i>")
             righe.append("")
             precedente_fine = l["ora_fine"]
-    else:
+    elif not is_variation_alert:
         righe += ["🏖️ <b>Nessuna lezione oggi</b>", ""]
 
-    # Prossimo giorno con lezioni
+    # Prossimo giorno con lezioni (mostrato il lunedì o nei giorni senza lezioni)
     prossime = [l for l in upcoming_lessons if l["data"] > oggi.isoformat()]
-    if prossime:
+    if prossime and (is_monday or not today_lessons):
         giorno = prossime[0]["data"]
         del_giorno = [l for l in prossime if l["data"] == giorno]
         d = date.fromisoformat(giorno)
@@ -838,11 +932,11 @@ def main():
     print(f"[INFO] Data e ora attuale a Roma: {today_str} {now_rome.strftime('%H:%M:%S')}")
     print(f"[INFO] Canale impostato: {canale}")
 
-    # Guardia per il doppio cron (ora legale/solare): una sola esecuzione al giorno dopo le 07:00
+    # Guardia per il doppio cron (ora legale/solare): una sola esecuzione al giorno alle 06:30
     ultimo = carica_ultimo_invio()
     if github_event == "schedule":
-        if now_rome.hour < ORA_MINIMA_ESECUZIONE:
-            print(f"[INFO] Sono le {now_rome.strftime('%H:%M')}: attendo il cron successivo (>= {ORA_MINIMA_ESECUZIONE}:00).")
+        if now_rome.hour < ORA_MINIMA_ESECUZIONE or (now_rome.hour == ORA_MINIMA_ESECUZIONE and now_rome.minute < MINUTO_MINIMO_ESECUZIONE):
+            print(f"[INFO] Sono le {now_rome.strftime('%H:%M')}: attendo il cron successivo (>= {ORA_MINIMA_ESECUZIONE}:{MINUTO_MINIMO_ESECUZIONE:02d}).")
             return
         if ultimo.get("ultima_esecuzione") == today_str:
             print("[INFO] Esecuzione di oggi già completata: salto per evitare doppioni.")
@@ -936,31 +1030,69 @@ def main():
         except Exception as e:
             print(f"[WARN] Impossibile scrivere su GITHUB_STEP_SUMMARY: {e}")
 
-    # ---- Notifica Telegram ----
-    is_weekend = now_rome.weekday() >= 5
-    invia_testo = forza or not (is_weekend and not today_lessons and not changes)
+    # ---- Logica Notifiche: Lunedì vs Giorni Successivi ----
     oggi = now_rome.date()
-    # Settimana mostrata nell'immagine: quella corrente, o la prossima se è weekend
-    lunedi = oggi - timedelta(days=oggi.weekday())
+    is_monday = (oggi.weekday() == 0)
+    monday_date = oggi - timedelta(days=oggi.weekday())
+    week_start_str = monday_date.isoformat()
+    week_end_date = monday_date + timedelta(days=6)
+    week_end_str = week_end_date.isoformat()
+
+    # Riferimento del lunedì
+    monday_lessons = load_monday_schedule(week_start_str)
+    if is_monday or not monday_lessons:
+        save_monday_schedule(week_start_str, current_schedule, now_rome.isoformat())
+        monday_lessons = current_schedule
+
+    # Rilevamento variazioni rispetto all'orario inviato il lunedì (per tutte le lezioni future da oggi in poi)
+    changes_from_monday = detect_schedule_changes(
+        monday_lessons, current_schedule, today_str, target_courses=cfg.get("target_courses")
+    )
+
+    notified_ids = load_notified_changes(week_start_str)
+    new_changes = [c for c in changes_from_monday if make_change_id(c) not in notified_ids]
+    today_modified = [c for c in changes_from_monday if c["data"] == today_str]
+
+    is_variation_alert = bool(new_changes or today_modified)
+
+    # Decisione di invio:
+    # 1. Lunedì: si invia SEMPRE la panoramica della settimana + immagine PNG del calendario
+    # 2. Da martedì in poi: si invia SOLO se ci sono variazioni rispetto a lunedì (o se forzato a mano)
+    if is_monday:
+        invia_testo = True
+        invia_png = True
+        changes_to_show = changes_from_monday
+    else:
+        invia_testo = forza or is_variation_alert
+        invia_png = forza or bool(changes_from_monday)
+        changes_to_show = changes_from_monday
+
+    # Settimana mostrata nell'immagine: quella corrente, o la prossima se è weekend (sabato/domenica pomeriggio)
+    is_weekend = now_rome.weekday() >= 5
+    lunedi_img = oggi - timedelta(days=oggi.weekday())
     if is_weekend:
-        lunedi += timedelta(days=7)
-    invia_png = forza or now_rome.weekday() == 0 or bool(changes and not is_first_run)
+        lunedi_img += timedelta(days=7)
 
     upcoming = [l for l in current_schedule if l["data"] >= today_str]
-    messaggio = build_telegram_message(today_lessons, upcoming, changes, is_first_run, now_rome, canale)
+    messaggio = build_telegram_message(
+        today_lessons, upcoming, changes_to_show, is_first_run, now_rome, canale,
+        is_monday=is_monday, is_variation_alert=(not is_monday and is_variation_alert)
+    )
+
     print("\n--- ANTEPRIMA TELEGRAM ---\n")
     print(re.sub(r"<[^>]+>", "", messaggio))
     print("--------------------------\n")
 
     png_ok = False
     if invia_png:
-        png_ok = render_week_png(current_schedule, lunedi, oggi, changes, canale, WEEK_PNG)
+        png_ok = render_week_png(current_schedule, lunedi_img, oggi, changes_to_show, canale, WEEK_PNG)
         print(f"[INFO] Immagine settimanale {'generata: ' + WEEK_PNG if png_ok else 'non generata (nessuna lezione)'}")
 
     tg_configurato = bool(os.getenv("TELEGRAM_BOT_TOKEN") and os.getenv("TELEGRAM_CHAT_ID"))
     inviato = False
+
     if not invia_testo:
-        print("[INFO] Weekend senza lezioni né variazioni: nessun messaggio oggi.")
+        print("[INFO] Nessuna variazione rispetto a lunedì (o già notificata): silenzio, nessuna notifica inviata.")
     elif not tg_configurato:
         print("[INFO] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID non configurati: solo anteprima.")
     else:
@@ -970,18 +1102,28 @@ def main():
             "disable_web_page_preview": "true",
         })
         if inviato and png_ok:
-            fine = lunedi + timedelta(days=4)
+            fine = lunedi_img + timedelta(days=4)
+            caption_img = (
+                f"🗓 Calendario Settimana {lunedi_img.day:02d}/{lunedi_img.month:02d} – {fine.day:02d}/{fine.month:02d}"
+                if is_monday or not is_variation_alert else
+                f"🚨 Calendario Aggiornato {lunedi_img.day:02d}/{lunedi_img.month:02d} – {fine.day:02d}/{fine.month:02d}"
+            )
             _telegram_request("sendPhoto", {
                 "chat_id": chat_id, "disable_notification": "true",
-                "caption": f"🗓 Settimana {lunedi.day:02d}/{lunedi.month:02d} – {fine.day:02d}/{fine.month:02d}",
+                "caption": caption_img,
             }, "photo", WEEK_PNG)
         if not inviato:
-            # Non aggiorniamo lo storico: il prossimo cron riproverà con le stesse variazioni
             print("[ERRORE] Invio Telegram fallito.")
             sys.exit(1)
-        print("[INFO] Notifica Telegram inviata.")
+        print("[INFO] Notifica Telegram inviata con successo.")
 
-    # Salvataggio dello stato (dopo la notifica, così in caso di errore le variazioni non vanno perse)
+        # Aggiorna variazioni notificate durante la settimana
+        if not is_monday and new_changes:
+            for c in new_changes:
+                notified_ids.add(make_change_id(c))
+            save_notified_changes(week_start_str, notified_ids)
+
+    # Salvataggio dello stato
     with open(PREVIOUS_SCHEDULE_FILE, "w", encoding="utf-8") as f:
         json.dump({"canale": canale, "last_updated": now_rome.isoformat(), "lessons": current_schedule},
                   f, indent=2, ensure_ascii=False)

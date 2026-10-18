@@ -2,15 +2,15 @@ name: Tracciamento Orario Lezioni Fisica UniBo
 
 on:
   schedule:
-    # Notifica unica giornaliera su Telegram alle 07:00 ora italiana.
-    # Due cron (05:00 e 06:00 UTC) coprono ora legale e solare: lo script esegue
-    # il controllo solo se a Roma sono già le 07:00 e non l'ha già fatto oggi.
-    - cron: '0 5 * * *'
-    - cron: '0 6 * * *'
+    # Controllo mattutino presto su Telegram alle 06:30 ora italiana.
+    # Due cron (04:30 e 05:30 UTC) coprono ora legale (CEST, UTC+2) e solare (CET, UTC+1):
+    # lo script esegue il controllo solo se a Roma sono già le 06:30 e non l'ha già fatto oggi.
+    - cron: '30 4 * * *'
+    - cron: '30 5 * * *'
   workflow_dispatch:
     inputs:
       forza_invio:
-        description: 'Invia la notifica Telegram anche se è weekend o non ci sono lezioni'
+        description: 'Invia la notifica Telegram anche se non ci sono variazioni'
         type: boolean
         default: true
 

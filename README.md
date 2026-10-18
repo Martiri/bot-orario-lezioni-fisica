@@ -1,6 +1,6 @@
 # 🎓 Tracciatore Automatico Orario Lezioni - Laurea in Fisica (UniBo)
 
-Sistema autonomo basato su **GitHub Actions** che interroga quotidianamente l'orario ufficiale del Corso di Laurea in Fisica dell'Università di Bologna (codice corso `9244`), rileva **qualsiasi modifica di aula o orario** rispetto al giorno precedente e invia una notifica ogni mattina alle **07:00 (ora italiana)** su **Telegram** con la tabella del giorno e la griglia settimanale a colori.
+Sistema autonomo basato su **GitHub Actions** che interroga quotidianamente l'orario ufficiale del Corso di Laurea in Fisica dell'Università di Bologna (codice corso `9244`). La mattina molto presto (**06:30 ora italiana**) controlla se ci sono variazioni rispetto all'orario inviato il lunedì e, in caso di modifiche (cambio aula, cambio orario o lezioni annullate), ti avvisa immediatamente su **Telegram**.
 
 ---
 
@@ -20,11 +20,14 @@ Sistema autonomo basato su **GitHub Actions** che interroga quotidianamente l'or
 
 ## ⚡ Caratteristiche Principali
 
-- 🤖 **100% Autonomo**: Eseguito su GitHub Actions ogni mattina alle 07:00 italiane.
-- 📱 **Notifiche solo su Telegram**: Nessuna Issue GitHub, zero email di notifica nella tua casella di posta.
-- 🚨 **Rilevamento Variazioni**: Spostamenti di aula, anticipi/posticipi di orario e cancellazioni segnalati con massima evidenza (`<s>Vecchia Aula</s> ➜ Nuova Aula`).
+- 🤖 **100% Autonomo**: Eseguito su GitHub Actions ogni mattina alle **06:30 italiane**.
+- 📱 **Zero Spam di Notifiche**:
+  - **Lunedì mattina**: invio della panoramica della settimana + immagine PNG del calendario settimanale (base di riferimento).
+  - **Da martedì a domenica**: esecuzione silenziosa. Se non ci sono variazioni rispetto a lunedì, **nessuna notifica**.
+  - **In caso di variazioni**: notifica immediata con vecchi e nuovi orari/aule evidenziati e link Google Maps.
+- 🚨 **Rilevamento Intelligente rispetto a Lunedì**: Spostamenti di aula, anticipi/posticipi di orario e cancellazioni segnalati con massima evidenza (`<s>Vecchia Aula</s> ➜ Nuova Aula`).
 - 🗺️ **Link Google Maps diretti**: Cliccando sull'aula nel messaggio Telegram si apre direttamente la posizione dell'edificio su Google Maps.
-- 📊 **Griglia Settimanale ad Immagine (PNG)**: Calendario visuale a blocchi colorati per materia, inviato il lunedì mattina e ogni volta che ci sono variazioni.
+- 📊 **Griglia Settimanale ad Immagine (PNG)**: Calendario visuale a blocchi colorati per materia, inviato il lunedì mattina e aggiornato in caso di variazioni.
 - 📥 **Tabelle e Calendario sempre aggiornati nel repository**:
   - `orario_lezioni.csv`: foglio di calcolo esportato (Excel / Google Sheets).
   - `orario_lezioni.ics`: calendario standard importabile su Google Calendar, Apple Calendar o Outlook.
