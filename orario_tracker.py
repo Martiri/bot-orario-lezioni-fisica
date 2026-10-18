@@ -755,9 +755,23 @@ def build_telegram_message(today_lessons, upcoming_lessons, changes, is_first_ru
         del_giorno = [l for l in prossime if l["data"] == giorno]
         d = date.fromisoformat(giorno)
         etichetta = "Domani" if d == oggi + timedelta(days=1) else _data_lunga(d)
-        materie = ", ".join(dict.fromkeys(stile_corso(l["corso"])[1] for l in del_giorno))
         righe.append(f"⏭️ <b>{etichetta}</b>: {len(del_giorno)} lezion{'e' if len(del_giorno) == 1 else 'i'} "
                      f"dalle {del_giorno[0]['ora_inizio']}  {materie}")
+
+    # Sezione avvisi recenti di Virtuale (ultime 48 ore)
+    try:
+        from virtuale_tracker import ottieni_avvisi_recenti, get_emoji_corso
+        avvisi_recenti = ottieni_avvisi_recenti(ore=48)
+        if avvisi_recenti:
+            righe.append("")
+            righe.append("📢 <b>Avvisi recenti Virtuale (ultime 48h)</b>")
+            for avv in avvisi_recenti[:4]:
+                em = get_emoji_corso(avv["materia"])
+                titolo_link = f'<a href="{avv["link"]}"><b>{_esc(avv["titolo"])}</b></a>' if avv.get("link") else f'<b>{_esc(avv["titolo"])}</b>'
+                doc_str = f" · <i>{_esc(avv['autore'])}</i>" if avv.get("autore") else ""
+                righe.append(f"{em} {titolo_link} ({avv['data_str']}){doc_str}")
+    except Exception as e:
+        print(f"[WARN] Impossibile recuperare avvisi recenti da virtuale_tracker: {e}")
 
     righe.append("━━━━━━━━━━━━━━")
     righe.append(f'🗂 <a href="{LINK_ORARIO_HTML}">Orario completo</a> · 📅 <a href="{LINK_ICS}">Calendario .ics</a>')
@@ -941,6 +955,13 @@ def main():
         if ultimo.get("ultima_esecuzione") == today_str:
             print("[INFO] Esecuzione di oggi già completata: salto per evitare doppioni.")
             return
+
+    # Controllo e aggiornamento avvisi Virtuale
+    try:
+        import virtuale_tracker
+        virtuale_tracker.main()
+    except Exception as e:
+        print(f"[WARN] Controllo Virtuale non riuscito: {e}")
 
     # Caricamento storico precedente
     previous_schedule = []

@@ -1,0 +1,60 @@
+name: Monitoraggio Avvisi Virtuale UniBo
+
+on:
+  schedule:
+    # Esecuzione ogni 2 ore nei giorni feriali (lunedì-venerdì) durante le ore diurne (07:00 - 19:00 italiane)
+    - cron: '0 5,7,9,11,13,15,17 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write  # Per salvare lo storico degli avvisi già notificati
+
+jobs:
+  track-virtuale-announcements:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurazione Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Esecuzione Controllo Avvisi Virtuale
+        env:
+          VIRTUALE_RSS_FEEDS: ${{ secrets.VIRTUALE_RSS_FEEDS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python virtuale_tracker.py
+
+      - name: Salva storico avvisi nel repository
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/avvisi_virtuale_visti.json
+          if git diff --staged --quiet; then
+            echo "Nessun nuovo avviso da salvare nello storico."
+          else
+            git commit -m "Aggiornamento storico avvisi Virtuale [skip ci]"
+            git push
+          fi
+
+      - name: Avviso Telegram in caso di errore
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+              --data-urlencode "parse_mode=HTML" \
+              --data-urlencode "text=⚠️ <b>Bot Virtuale: controllo avvisi fallito</b>
+          <a href=\"${RUN_URL}\">Apri il log su GitHub</a>" > /dev/null
+          fi
