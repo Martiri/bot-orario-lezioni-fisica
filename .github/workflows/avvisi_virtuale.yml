@@ -26,6 +26,9 @@ jobs:
 
       - name: Esecuzione Controllo Avvisi Virtuale
         env:
+          EMAIL_ACCOUNT: ${{ secrets.EMAIL_ACCOUNT }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          IMAP_SERVER: ${{ secrets.IMAP_SERVER }}
           VIRTUALE_RSS_FEEDS: ${{ secrets.VIRTUALE_RSS_FEEDS }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

@@ -1,11 +1,17 @@
 """
 Modulo per il monitoraggio degli avvisi dei docenti pubblicati sui forum di Virtuale (Moodle UniBo).
-Legge i Feed RSS privati dei corsi, rileva i nuovi post e invia notifiche dedicate su Telegram,
-oltre a fornire il riepilogo degli avvisi recenti per il messaggio mattutino dell'orario.
+Supporta due modalità:
+1. Lettura email inoltrate su Gmail/IMAP (da inoltro automatico Outlook UniBo)
+2. Feed RSS privati di Moodle (se configurati)
+Invia notifiche tempestive e curate su Telegram e fornisce il riepilogo
+degli avvisi recenti per il messaggio mattutino dell'orario delle lezioni.
 """
 
+import email
+import email.header
 import email.utils
 import html as html_lib
+import imaplib
 import json
 import os
 import re
@@ -80,6 +86,229 @@ def _esc(testo: str) -> str:
     return (str(testo or "")).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+def decode_mime_header(val: str) -> str:
+    """Decodifica header MIME (Subject, From, ecc.) gestendo charset UTF-8/ISO-8859."""
+    if not val:
+        return ""
+    try:
+        decoded = email.header.decode_header(val)
+        parts = []
+        for content, enc in decoded:
+            if isinstance(content, bytes):
+                parts.append(content.decode(enc or "utf-8", errors="replace"))
+            else:
+                parts.append(str(content))
+        return "".join(parts).strip()
+    except Exception:
+        return str(val).strip()
+
+
+def extract_email_payload(msg) -> tuple[str, str]:
+    """Estrae testo plain e html da un oggetto email.message.Message."""
+    text_plain = ""
+    text_html = ""
+    if msg.is_multipart():
+        for part in msg.walk():
+            ctype = part.get_content_type()
+            cdisp = str(part.get("Content-Disposition", ""))
+            if "attachment" in cdisp:
+                continue
+            payload = part.get_payload(decode=True)
+            if not payload:
+                continue
+            charset = part.get_content_charset() or "utf-8"
+            decoded = payload.decode(charset, errors="replace")
+            if ctype == "text/plain" and not text_plain:
+                text_plain = decoded
+            elif ctype == "text/html" and not text_html:
+                text_html = decoded
+    else:
+        payload = msg.get_payload(decode=True)
+        if payload:
+            charset = msg.get_content_charset() or "utf-8"
+            decoded = payload.decode(charset, errors="replace")
+            if msg.get_content_type() == "text/html":
+                text_html = decoded
+            else:
+                text_plain = decoded
+    return text_plain, text_html
+
+
+def detect_materia_from_subject_or_text(subject: str, text: str) -> tuple[str, str]:
+    """
+    Estrae la materia e il titolo dell'avviso.
+    Nei forum di Virtuale/Moodle, l'oggetto è tipicamente:
+    "[Nome Insegnamento] Titolo Avviso"
+    oppure "Fwd: [Nome Insegnamento] Titolo Avviso"
+    """
+    clean_subj = re.sub(r"^(?:(?:fwd|fw|re|i|inoltro):\s*)+", "", subject, flags=re.IGNORECASE).strip()
+    m = re.match(r"^\[(.*?)\]\s*(.*)", clean_subj)
+    if m:
+        materia_raw = m.group(1).strip()
+        titolo_raw = m.group(2).strip() or clean_subj
+        for chiave, nome_bello, _ in STILE_CORSI:
+            if chiave in normalize_text(materia_raw):
+                return nome_bello, titolo_raw
+        return materia_raw, titolo_raw
+
+    # Se non c'è [Materia] nel subject, prova a cercarla nel titolo o nel testo
+    full = clean_subj + " " + text[:500]
+    for chiave, nome_bello, _ in STILE_CORSI:
+        if chiave in normalize_text(full):
+            return nome_bello, clean_subj
+
+    return "Avviso Virtuale", clean_subj
+
+
+def clean_moodle_email_body(text: str, html: str) -> tuple[str, str]:
+    """
+    Pulisce il corpo della mail di Virtuale rimuovendo disclaimer automatici
+    ed estrae l'eventuale link diretto al post di Moodle.
+    """
+    raw_source = html or text
+    link = ""
+    m_link = re.search(r"https?://virtuale\.unibo\.it/[^\s\<\>\"\'\)]+", raw_source)
+    if m_link:
+        link = m_link.group(0).rstrip(".,;")
+
+    if text.strip():
+        t = text
+    else:
+        t = pulisci_html(html)
+
+    # Rimuovi eventuali intestazioni di inoltro Outlook ("Da: ... Inviato: ...")
+    t = re.sub(r"(?i)^da:.*?\noggetto:.*?\n\n?", "", t, flags=re.DOTALL)
+    t = re.sub(r"(?i)^from:.*?\nsubject:.*?\n\n?", "", t, flags=re.DOTALL)
+
+    # Rimuovi piè di pagina automatico Moodle
+    moodle_markers = [
+        "---------------------------------------------------------------------",
+        "Questo messaggio ti è stato inviato perché sei iscritto al corso",
+        "Questo messaggio è una notifica inviata automaticamente",
+        "Visualizza questo post:",
+        "Rispondi a questo post:",
+        "Modifica le tue impostazioni relative ai messaggi:",
+        "Se non desideri più ricevere questi messaggi",
+    ]
+    for marker in moodle_markers:
+        if marker in t:
+            t = t.split(marker)[0].strip()
+
+    t = re.sub(r"\n{3,}", "\n\n", t).strip()
+    return t, link
+
+
+def fetch_virtuale_from_gmail(user: str, app_password: str, imap_server: str = "imap.gmail.com", days_back: int = 5) -> list:
+    """
+    Legge la casella email (es. Gmail) via IMAP per cercare le notifiche inoltrate da Virtuale UniBo.
+    Restituisce una lista di avvisi formattati pronti per la notifica.
+    """
+    if not (user and app_password):
+        return []
+
+    clean_user = user.strip()
+    clean_pass = app_password.strip().replace(" ", "")
+
+    print(f"[INFO] Connessione IMAP a {imap_server} per l'account {clean_user}...")
+    try:
+        mail = imaplib.IMAP4_SSL(imap_server, timeout=30)
+        mail.login(clean_user, clean_pass)
+        mail.select("INBOX", readonly=True)
+    except Exception as e:
+        print(f"[ERROR] Impossibile accedere alla casella IMAP ({clean_user}): {e}")
+        return []
+
+    since_date = (datetime.now() - timedelta(days=days_back)).strftime("%d-%b-%Y")
+    status, data = mail.search(None, f'(SINCE "{since_date}")')
+    if status != "OK" or not data or not data[0]:
+        print("[INFO] Nessun messaggio recente trovato nella casella.")
+        try:
+            mail.logout()
+        except Exception:
+            pass
+        return []
+
+    msg_ids = data[0].split()
+    print(f"[INFO] Trovate {len(msg_ids)} email negli ultimi {days_back} giorni. Analisi avvisi Virtuale...")
+
+    avvisi = []
+    # Analizza i messaggi più recenti
+    for num in reversed(msg_ids[-50:]):
+        try:
+            res, msg_data = mail.fetch(num, "(RFC822)")
+            if res != "OK" or not msg_data or not msg_data[0]:
+                continue
+            raw_email = msg_data[0][1]
+            msg = email.message_from_bytes(raw_email)
+
+            subject = decode_mime_header(msg.get("Subject", ""))
+            sender = decode_mime_header(msg.get("From", ""))
+            msg_id = msg.get("Message-ID", "").strip() or f"hash_{hash(subject + sender)}"
+
+            # Estrai corpo
+            body_text, body_html = extract_email_payload(msg)
+            combined_text = (subject + " " + sender + " " + body_text + " " + body_html).lower()
+
+            # Filtra: verifichiamo se proviene da Virtuale o contiene avvisi UniBo
+            is_virtuale = (
+                "virtuale.unibo.it" in combined_text or
+                "virtuale" in sender.lower() or
+                "virtuale" in subject.lower() or
+                ("unibo.it" in sender.lower() and any(c[0] in combined_text for c in STILE_CORSI))
+            )
+            if not is_virtuale:
+                continue
+
+            # Data pubblicazione
+            date_str = msg.get("Date", "")
+            dt_pub = None
+            if date_str:
+                try:
+                    dt_pub = email.utils.parsedate_to_datetime(date_str)
+                except Exception:
+                    pass
+            if not dt_pub:
+                dt_pub = datetime.now(timezone.utc)
+            dt_rome = dt_pub.astimezone(ROME_TZ)
+
+            # Estrai materia e titolo
+            materia, titolo = detect_materia_from_subject_or_text(subject, body_text)
+
+            # Pulisci autore
+            autore = re.sub(r"(?i)\s*(?:\(tramite\s+virtuale\)|via\s+virtuale|<.*?>)", "", sender).strip()
+            if not autore or "virtuale" in autore.lower():
+                m_from = re.search(r"(?i)da:\s*([^<\n\r]+)", body_text)
+                if m_from:
+                    autore = m_from.group(1).strip()
+                else:
+                    autore = "Docente del corso"
+
+            # Pulisci testo e link
+            testo_pulito, link = clean_moodle_email_body(body_text, body_html)
+
+            avvisi.append({
+                "id": f"mail_{msg_id}",
+                "titolo": titolo or subject or "Avviso docente",
+                "autore": autore,
+                "link": link,
+                "materia": materia,
+                "data_dt": dt_rome,
+                "data_iso": dt_rome.isoformat(),
+                "data_str": dt_rome.strftime("%d/%m/%Y alle %H:%M"),
+                "testo": testo_pulito,
+            })
+        except Exception as e:
+            print(f"[WARN] Errore parsing messaggio email #{num}: {e}")
+
+    try:
+        mail.logout()
+    except Exception:
+        pass
+
+    print(f"[INFO] Estratti {len(avvisi)} avvisi pertinenti di Virtuale dalla posta.")
+    return avvisi
+
+
 def load_virtuale_feeds() -> dict:
     """
     Carica i feed RSS configurati:
@@ -100,7 +329,6 @@ def load_virtuale_feeds() -> dict:
                     feeds[f"Corso {idx}"] = url
         except Exception as e:
             print(f"[WARN] Impossibile parsare VIRTUALE_RSS_FEEDS come JSON: {e}")
-            # Se fosse un URL singolo passato come stringa
             if env_feeds.startswith("http"):
                 feeds["Avvisi Virtuale"] = env_feeds
 
@@ -167,7 +395,6 @@ def fetch_rss_feed(url: str) -> list:
         return []
 
     items = []
-    # Namespaces comuni in Moodle RSS
     ns = {
         "dc": "http://purl.org/dc/elements/1.1/",
         "content": "http://purl.org/rss/1.0/modules/content/",
@@ -185,13 +412,11 @@ def fetch_rss_feed(url: str) -> list:
         link = (it.findtext("link") or "").strip()
         guid = (it.findtext("guid") or link or title).strip()
 
-        # Autore (può essere <author> o <dc:creator>)
         author = it.findtext("author")
         if not author:
             author = it.findtext("dc:creator", namespaces=ns)
         author = (author or "Docente del corso").strip()
 
-        # Data pubblicazione
         pub_str = it.findtext("pubDate") or ""
         dt_pub = None
         if pub_str:
@@ -203,10 +428,7 @@ def fetch_rss_feed(url: str) -> list:
         if not dt_pub:
             dt_pub = datetime.now(timezone.utc)
 
-        # Converti a fuso orario di Roma
         dt_rome = dt_pub.astimezone(ROME_TZ)
-
-        # Testo descrizione
         raw_desc = it.findtext("content:encoded", namespaces=ns) or it.findtext("description") or ""
         testo_pulito = pulisci_html(raw_desc)
 
@@ -222,7 +444,6 @@ def fetch_rss_feed(url: str) -> list:
             "testo": testo_pulito,
         })
 
-    # Ordina dal più recente al più vecchio
     items.sort(key=lambda x: x["data_dt"], reverse=True)
     return items
 
@@ -328,16 +549,20 @@ def main():
     print(f"  Data e ora italiana: {adesso_roma.strftime('%d/%m/%Y %H:%M:%S')}")
     print("=" * 60)
 
-    feeds = load_virtuale_feeds()
-    if not feeds:
-        print("[INFO] Nessun feed RSS di Virtuale configurato.")
-        print("[INFO] Per abilitare le notifiche, imposta il Secret VIRTUALE_RSS_FEEDS in formato JSON, es:")
-        print('       {"Meccanica Quantistica": "https://virtuale.unibo.it/...", "Fisica Nucleare": "https://..."}')
-        return
+    # 1. Rileva configurazione Email / IMAP (Gmail)
+    email_user = os.getenv("EMAIL_ACCOUNT") or os.getenv("GMAIL_USER") or ""
+    email_pass = os.getenv("EMAIL_APP_PASSWORD") or os.getenv("GMAIL_APP_PASSWORD") or ""
+    imap_server = os.getenv("IMAP_SERVER") or "imap.gmail.com"
 
-    print(f"[INFO] Trovati {len(feeds)} corsi con feed RSS configurato:")
-    for nome, url in feeds.items():
-        print(f"  * {nome} -> {url[:50]}...")
+    # 2. Rileva configurazione RSS (se presente)
+    feeds = load_virtuale_feeds()
+
+    if not (email_user and email_pass) and not feeds:
+        print("[INFO] Nessun canale di ricezione avvisi configurato (né Email IMAP né RSS).")
+        print("[INFO] Per abilitare la ricezione via Gmail, imposta i secret:")
+        print("       - EMAIL_ACCOUNT (es. tuo.indirizzo@gmail.com)")
+        print("       - EMAIL_APP_PASSWORD (la password per le app di Google)")
+        return
 
     storico = carica_avvisi_visti()
     is_first_run = (len(storico) == 0)
@@ -345,17 +570,15 @@ def main():
 
     nuovi_da_notificare = []
 
-    for materia, url in feeds.items():
-        print(f"\n[INFO] Controllo feed per '{materia}'...")
-        items = fetch_rss_feed(url)
-        print(f"  → Trovati {len(items)} post nel feed.")
-
-        for item in items:
+    # Esecuzione controllo via Email / IMAP
+    if email_user and email_pass:
+        print(f"\n[INFO] Controllo posta IMAP ({imap_server}) per {email_user}...")
+        mail_items = fetch_virtuale_from_gmail(email_user, email_pass, imap_server=imap_server, days_back=5)
+        for item in mail_items:
             item_id = item["id"]
             if item_id not in storico:
-                # Nuovo avviso trovato!
                 storico[item_id] = {
-                    "materia": materia,
+                    "materia": item["materia"],
                     "titolo": item["titolo"],
                     "autore": item["autore"],
                     "link": item["link"],
@@ -364,12 +587,34 @@ def main():
                 }
                 if not is_first_run:
                     nuovi_da_notificare.append({
-                        "materia": materia,
+                        "materia": item["materia"],
                         "avviso": item
                     })
 
+    # Esecuzione controllo via RSS (se configurato)
+    if feeds:
+        print(f"\n[INFO] Controllo {len(feeds)} feed RSS configurati...")
+        for materia, url in feeds.items():
+            items = fetch_rss_feed(url)
+            for item in items:
+                item_id = item["id"]
+                if item_id not in storico:
+                    storico[item_id] = {
+                        "materia": materia,
+                        "titolo": item["titolo"],
+                        "autore": item["autore"],
+                        "link": item["link"],
+                        "data_iso": item["data_iso"],
+                        "first_seen": adesso_roma.isoformat(),
+                    }
+                    if not is_first_run:
+                        nuovi_da_notificare.append({
+                            "materia": materia,
+                            "avviso": item
+                        })
+
     if is_first_run:
-        print("\n[INFO] Primo avvio: memorizzati tutti gli avvisi esistenti senza notificare per evitare spam iniziale.")
+        print("\n[INFO] Primo avvio: memorizzati tutti gli avvisi storici senza notificare per evitare spam iniziale.")
         salva_avvisi_visti(storico)
         return
 
