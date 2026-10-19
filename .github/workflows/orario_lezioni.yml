@@ -11,7 +11,7 @@ on:
       forza_invio:
         description: 'Invia la notifica Telegram anche se non ci sono variazioni'
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: write  # Per salvare storico e tabelle aggiornate

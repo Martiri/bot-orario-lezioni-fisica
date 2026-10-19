@@ -948,15 +948,19 @@ def main():
     print(f"[INFO] Data e ora attuale a Roma: {today_str} {now_rome.strftime('%H:%M:%S')}")
     print(f"[INFO] Canale impostato: {canale}")
 
-    # Guardia per il doppio cron (ora legale/solare): una sola esecuzione al giorno
+    oggi = now_rome.date()
+    is_monday = (oggi.weekday() == 0)
+
+    # Guardia esecuzione: evita doppioni nello stesso giorno se non forzato
     ultimo = carica_ultimo_invio()
-    if github_event == "schedule":
-        if now_rome.hour < 6:
+    if not forza:
+        if github_event == "schedule" and now_rome.hour < 6:
             print(f"[INFO] Sono le {now_rome.strftime('%H:%M')}: attendo il cron mattutino (>= 06:00).")
             return
         if ultimo.get("ultima_esecuzione") == today_str:
-            print("[INFO] Esecuzione di oggi già completata: salto per evitare doppioni.")
-            return
+            if is_monday or github_event == "schedule":
+                print("[INFO] Esecuzione di oggi già completata: salto per evitare doppioni.")
+                return
 
     # Controllo e aggiornamento avvisi Virtuale
     try:
