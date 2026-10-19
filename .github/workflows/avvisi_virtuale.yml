@@ -2,8 +2,9 @@ name: Monitoraggio Avvisi Virtuale UniBo
 
 on:
   schedule:
-    # Esecuzione ogni 2 ore nei giorni feriali (lunedì-venerdì) durante le ore diurne (07:00 - 19:00 italiane)
-    - cron: '0 5,7,9,11,13,15,17 * * 1-5'
+    # Esecuzione nei giorni feriali (lunedì-venerdì) durante le ore diurne (07:00 - 19:00 italiane)
+    # Minuto :23 (evita il minuto :00 congestionato a livello mondiale su GitHub Actions)
+    - cron: '23 5,7,9,11,13,15,17 * * 1-5'
   workflow_dispatch:
 
 permissions:

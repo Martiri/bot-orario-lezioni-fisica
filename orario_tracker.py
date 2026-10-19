@@ -755,8 +755,10 @@ def build_telegram_message(today_lessons, upcoming_lessons, changes, is_first_ru
         del_giorno = [l for l in prossime if l["data"] == giorno]
         d = date.fromisoformat(giorno)
         etichetta = "Domani" if d == oggi + timedelta(days=1) else _data_lunga(d)
+        nomi_materie = list(dict.fromkeys(clean_course_name(l['corso']) for l in del_giorno))
+        materie_txt = f"({', '.join(nomi_materie)})" if nomi_materie else ""
         righe.append(f"⏭️ <b>{etichetta}</b>: {len(del_giorno)} lezion{'e' if len(del_giorno) == 1 else 'i'} "
-                     f"dalle {del_giorno[0]['ora_inizio']}  {materie}")
+                     f"dalle {del_giorno[0]['ora_inizio']} {materie_txt}".strip())
 
     # Sezione avvisi recenti di Virtuale (ultime 48 ore)
     try:
@@ -946,11 +948,11 @@ def main():
     print(f"[INFO] Data e ora attuale a Roma: {today_str} {now_rome.strftime('%H:%M:%S')}")
     print(f"[INFO] Canale impostato: {canale}")
 
-    # Guardia per il doppio cron (ora legale/solare): una sola esecuzione al giorno alle 06:30
+    # Guardia per il doppio cron (ora legale/solare): una sola esecuzione al giorno
     ultimo = carica_ultimo_invio()
     if github_event == "schedule":
-        if now_rome.hour < ORA_MINIMA_ESECUZIONE or (now_rome.hour == ORA_MINIMA_ESECUZIONE and now_rome.minute < MINUTO_MINIMO_ESECUZIONE):
-            print(f"[INFO] Sono le {now_rome.strftime('%H:%M')}: attendo il cron successivo (>= {ORA_MINIMA_ESECUZIONE}:{MINUTO_MINIMO_ESECUZIONE:02d}).")
+        if now_rome.hour < 6:
+            print(f"[INFO] Sono le {now_rome.strftime('%H:%M')}: attendo il cron mattutino (>= 06:00).")
             return
         if ultimo.get("ultima_esecuzione") == today_str:
             print("[INFO] Esecuzione di oggi già completata: salto per evitare doppioni.")

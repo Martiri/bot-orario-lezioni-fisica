@@ -2,11 +2,10 @@ name: Tracciamento Orario Lezioni Fisica UniBo
 
 on:
   schedule:
-    # Controllo mattutino presto su Telegram alle 06:30 ora italiana.
-    # Due cron (04:30 e 05:30 UTC) coprono ora legale (CEST, UTC+2) e solare (CET, UTC+1):
-    # lo script esegue il controllo solo se a Roma sono già le 06:30 e non l'ha già fatto oggi.
-    - cron: '30 4 * * *'
-    - cron: '30 5 * * *'
+    # Controllo mattutino presto su Telegram (verso le 06:20-06:30 italiane).
+    # Minuti non congestionati (:20) per evitare ritardi di accodamento globali su GitHub Actions.
+    - cron: '20 4 * * *'
+    - cron: '20 5 * * *'
   workflow_dispatch:
     inputs:
       forza_invio:
