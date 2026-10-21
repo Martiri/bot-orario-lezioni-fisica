@@ -1,9 +1,7 @@
-# Orario della Settimana (2026-10-20 - 2026-10-27)
+# Orario della Settimana (2026-10-21 - 2026-10-28)
 
 | Data | Giorno | Orario | Insegnamento | Canale | Aula | Indirizzo | Docente | Note |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| 2026-10-20 | Martedì | **09:00 - 11:00** | **FISICA NUCLEARE E SUBNUCLEARE** | M-Z | AULA VII PIANO | Piazza di Porta San Donato, 5 - Bologna | Iacopo Vivarelli | - |
-| 2026-10-20 | Martedì | **11:00 - 13:00** | **FISICA DELLA MATERIA** | M-Z | AULA MAGNA BIOCHIMICA (Accesso dal I piano) | Via Irnerio, 48 - Bologna | Cesare Franchini | - |
 | 2026-10-21 | Mercoledì | **09:00 - 11:00** | **MECCANICA QUANTISTICA** | M-Z | AULA MAGNA BIOCHIMICA (Accesso dal I piano) | Via Irnerio, 48 - Bologna | Francesco Ravanini | - |
 | 2026-10-21 | Mercoledì | **11:00 - 13:00** | **FISICA DELLA MATERIA** | M-Z | AULA MAGNA BIOCHIMICA (Accesso dal I piano) | Via Irnerio, 48 - Bologna | Cesare Franchini | - |
 | 2026-10-21 | Mercoledì | **14:00 - 16:00** | **ASTROFISICA** | TUTTI | AULA A EST | VIA Irnerio 42 - Bologna | Barbara Lanzoni | - |
