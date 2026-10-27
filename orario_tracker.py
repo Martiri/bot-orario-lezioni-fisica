@@ -1090,9 +1090,11 @@ def main():
         invia_png = True
         changes_to_show = changes_from_monday
     else:
-        invia_testo = forza or is_variation_alert
-        invia_png = forza or bool(changes_from_monday)
-        changes_to_show = changes_from_monday
+        # Mar-Ven: messaggio quotidiano con le lezioni di oggi (senza tabella PNG, salvo variazioni)
+        is_feriale = oggi.weekday() <= 4
+        invia_testo = forza or is_variation_alert or (is_feriale and bool(today_lessons))
+        invia_png = forza or bool(new_changes)
+        changes_to_show = list({make_change_id(c): c for c in new_changes + today_modified}.values())
 
     # Settimana mostrata nell'immagine: quella corrente, o la prossima se è weekend (sabato/domenica pomeriggio)
     is_weekend = now_rome.weekday() >= 5
