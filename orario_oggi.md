@@ -1,3 +1,3 @@
-# Lezioni di Oggi - Giovedì 2026-10-29
+# Lezioni di Oggi - Venerdì 2026-10-30
 
 _Nessuna lezione programmata per questo periodo._
