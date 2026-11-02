@@ -2,9 +2,10 @@ name: Monitoraggio Avvisi Virtuale UniBo
 
 on:
   schedule:
-    # Esecuzione nei giorni feriali (lunedì-venerdì) durante le ore diurne (07:00 - 19:00 italiane)
-    # Minuto :23 (evita il minuto :00 congestionato a livello mondiale su GitHub Actions)
-    - cron: '23 5,7,9,11,13,15,17 * * 1-5'
+    # Esecuzione nei giorni feriali (lunedì-venerdì) ogni 2 ore tra le 07:00 e le 19:00 ora italiana (Europe/Rome).
+    # 06,08,10,12,14,16,18 UTC = 07,09,11,13,15,17,19 CET (ora solare)
+    # 05 UTC copre le 07:23 CEST in ora legale. Minuto :23 per evitare la congestione del minuto :00.
+    - cron: '23 5,6,8,10,12,14,16,18 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +25,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+          cache: 'pip'
+
+      - name: Installa dipendenze leggere
+        run: |
+          python -m pip install --upgrade pip
+          pip install feedparser
 
       - name: Esecuzione Controllo Avvisi Virtuale
         env:
@@ -34,6 +41,8 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
+          set -o pipefail
+          echo "Trigger UTC: $(date -u '+%Y-%m-%d %H:%M:%S UTC') | Trigger Rome: $(TZ=Europe/Rome date '+%Y-%m-%d %H:%M:%S %Z') | Event: ${{ github.event_name }}"
           # In caso di errore: secondo tentativo dopo 90s per distinguere un guasto temporaneo da uno persistente
           for tentativo in 1 2; do
             if python virtuale_tracker.py 2>&1 | tee run.log; then
@@ -57,6 +66,7 @@ jobs:
             echo "Nessun nuovo avviso da salvare nello storico."
           else
             git commit -m "Aggiornamento storico avvisi Virtuale [skip ci]"
+            git pull --rebase origin main || true
             git push
           fi
 

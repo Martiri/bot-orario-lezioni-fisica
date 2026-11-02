@@ -444,13 +444,69 @@ def fetch_rss_feed(url: str) -> list:
         }
     )
 
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            content = resp.read()
-    except Exception as e:
-        print(f"[WARN] Impossibile scaricare feed RSS ({url[:45]}...): {e}")
+    content = None
+    for tentativo in range(1, 4):
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                content = resp.read()
+                break
+        except Exception as e:
+            print(f"[WARN] Tentativo {tentativo}/3 fallito per feed RSS ({url[:45]}...): {e}")
+            if tentativo < 3:
+                import time as _t
+                _t.sleep(2 * tentativo)
+    if not content:
         return []
 
+    # 1. Tentativo con feedparser (se installato) per supporto RSS/Atom/RDF universale
+    try:
+        import feedparser
+        parsed = feedparser.parse(content)
+        if parsed and getattr(parsed, "entries", None):
+            channel_title = getattr(parsed.feed, "title", None) or "Virtuale UniBo"
+            items = []
+            for entry in parsed.entries:
+                title = (getattr(entry, "title", None) or "Nuovo Avviso").strip()
+                link = (getattr(entry, "link", None) or "").strip()
+                guid = (getattr(entry, "id", None) or link or title).strip()
+                author = (getattr(entry, "author", None) or "Docente del corso").strip()
+                pub_str = getattr(entry, "published", None) or getattr(entry, "updated", None) or ""
+                dt_pub = None
+                if pub_str:
+                    try:
+                        dt_pub = email.utils.parsedate_to_datetime(pub_str)
+                    except Exception:
+                        pass
+                if not dt_pub:
+                    dt_pub = datetime.now(timezone.utc)
+                dt_rome = dt_pub.astimezone(ROME_TZ)
+
+                raw_desc = ""
+                if getattr(entry, "content", None):
+                    raw_desc = entry.content[0].get("value", "")
+                if not raw_desc:
+                    raw_desc = getattr(entry, "summary", "") or getattr(entry, "description", "") or ""
+                testo_pulito = pulisci_html(raw_desc)
+
+                items.append({
+                    "id": guid,
+                    "channel_title": channel_title,
+                    "titolo": title,
+                    "link": link,
+                    "autore": author,
+                    "data_dt": dt_rome,
+                    "data_iso": dt_rome.isoformat(),
+                    "data_str": dt_rome.strftime("%d/%m/%Y alle %H:%M"),
+                    "testo": testo_pulito,
+                })
+            items.sort(key=lambda x: x["data_dt"], reverse=True)
+            return items
+    except ImportError:
+        pass
+    except Exception as e:
+        print(f"[WARN] Parsing con feedparser non riuscito ({e}), uso fallback ElementTree...")
+
+    # 2. Fallback standard library xml.etree.ElementTree
     try:
         root = ET.fromstring(content)
     except Exception as e:
@@ -511,8 +567,10 @@ def fetch_rss_feed(url: str) -> list:
     return items
 
 
-def costruisci_messaggio_avviso(avviso: dict, nome_materia: str) -> str:
+def costruisci_messaggio_avviso(avviso: dict, nome_materia: str = None) -> str:
     """Formatta un singolo avviso come messaggio Telegram HTML curato."""
+    if not nome_materia:
+        nome_materia = avviso.get("materia") or avviso.get("channel_title") or "Fisica"
     emoji = get_emoji_corso(nome_materia)
 
     righe = [
@@ -540,17 +598,21 @@ def costruisci_messaggio_avviso(avviso: dict, nome_materia: str) -> str:
 
 
 def _telegram_request(method: str, fields: dict, bot_token: str, chat_id: str) -> bool:
-    """Effettua una chiamata HTTP alle API di Telegram."""
+    """Effettua una chiamata HTTP alle API di Telegram con retry automatico."""
     url = f"https://api.telegram.org/bot{bot_token}/{method}"
     body = urllib.parse.urlencode(fields).encode("utf-8")
     headers = {"Content-Type": "application/x-www-form-urlencoded"}
-    req = urllib.request.Request(url, data=body, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.status == 200
-    except Exception as e:
-        print(f"[ERROR] Telegram {method}: {e}")
-        return False
+    for tentativo in range(1, 4):
+        req = urllib.request.Request(url, data=body, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return resp.status == 200
+        except Exception as e:
+            print(f"[WARN] Telegram {method} tentativo {tentativo}/3 fallito: {e}")
+            if tentativo < 3:
+                import time as _t
+                _t.sleep(2 * tentativo)
+    return False
 
 
 def invia_nuovi_avvisi_telegram(nuovi_avvisi: list, bot_token: str, chat_id: str) -> int:

@@ -684,8 +684,26 @@ def save_notified_changes(week_start_str: str, notified_ids: set):
         print(f"[WARN] Errore salvataggio {NOTIFIED_CHANGES_FILE}: {e}")
 
 
-def build_telegram_message(today_lessons, upcoming_lessons, changes, is_first_run, now_dt, canale, is_monday=False, is_variation_alert=False) -> str:
-    """Messaggio HTML: avvisi variazioni rispetto a lunedì, orario di oggi e link mappe."""
+def build_telegram_message(
+    today_lessons,
+    upcoming_lessons,
+    changes,
+    is_first_run,
+    now_dt,
+    canale,
+    is_monday=False,
+    is_variation_alert=False,
+    used_cached_schedule=False,
+    calendar_events=None,
+    active_tasks=None,
+) -> str:
+    """
+    Messaggio HTML mattutino strutturato in 4 sezioni:
+      1. 📅 Orario Lezioni del Giorno (con link Google Maps)
+      2. 🗓️ Impegni Personali (Google Calendar)
+      3. ✅ Task & Da Fare (Google Tasks)
+      4. 📢 Avvisi Recenti da Virtuale (ultime 48h)
+    """
     oggi = now_dt.date()
 
     if is_variation_alert:
@@ -725,10 +743,19 @@ def build_telegram_message(today_lessons, upcoming_lessons, changes, is_first_ru
                 righe.append(_riga_variazione(ch))
             righe.append("")
 
+    if used_cached_schedule:
+        righe.append("⚠️ <i>Sito UniBo in manutenzione: orario letto dalla cache locale</i>")
+        righe.append("")
+
+    # 1. Sezione Orario Lezioni del Giorno
     if today_lessons:
         inizio, fine = today_lessons[0]["ora_inizio"], max(l["ora_fine"] for l in today_lessons)
         n = len(today_lessons)
-        titolo_oggi = f"🗓 <b>Lezioni di Oggi (aggiornate) · {n} lezion{'e' if n == 1 else 'i'}</b>" if is_variation_alert else f"🗓 <b>Oggi · {n} lezion{'e' if n == 1 else 'i'}</b>"
+        titolo_oggi = (
+            f"📅 <b>Lezioni di Oggi (aggiornate) · {n} lezion{'e' if n == 1 else 'i'}</b>"
+            if is_variation_alert
+            else f"📅 <b>Orario Lezioni di Oggi · {n} lezion{'e' if n == 1 else 'i'}</b>"
+        )
         righe.append(f"{titolo_oggi}  <i>({inizio} → {fine})</i>")
         righe.append("")
         precedente_fine = None
@@ -760,13 +787,29 @@ def build_telegram_message(today_lessons, upcoming_lessons, changes, is_first_ru
         righe.append(f"⏭️ <b>{etichetta}</b>: {len(del_giorno)} lezion{'e' if len(del_giorno) == 1 else 'i'} "
                      f"dalle {del_giorno[0]['ora_inizio']} {materie_txt}".strip())
 
-    # Sezione avvisi recenti di Virtuale (ultime 48 ore)
+    # 2. Sezione Impegni Personali (Google Calendar)
+    if calendar_events:
+        try:
+            from google_personal_tracker import formatta_sezione_calendar_html
+            righe.extend(formatta_sezione_calendar_html(calendar_events))
+        except Exception as e:
+            print(f"[WARN] Impossibile formattare sezione Google Calendar: {e}")
+
+    # 3. Sezione Task & Da Fare (Google Tasks)
+    if active_tasks:
+        try:
+            from google_personal_tracker import formatta_sezione_tasks_html
+            righe.extend(formatta_sezione_tasks_html(active_tasks))
+        except Exception as e:
+            print(f"[WARN] Impossibile formattare sezione Google Tasks: {e}")
+
+    # 4. Sezione Avvisi Recenti da Virtuale (ultime 48 ore)
     try:
         from virtuale_tracker import ottieni_avvisi_recenti, get_emoji_corso
         avvisi_recenti = ottieni_avvisi_recenti(ore=48)
         if avvisi_recenti:
             righe.append("")
-            righe.append("📢 <b>Avvisi recenti Virtuale (ultime 48h)</b>")
+            righe.append("📢 <b>Avvisi Recenti da Virtuale (ultime 48h)</b>")
             for avv in avvisi_recenti[:4]:
                 em = get_emoji_corso(avv["materia"])
                 titolo_link = f'<a href="{avv["link"]}"><b>{_esc(avv["titolo"])}</b></a>' if avv.get("link") else f'<b>{_esc(avv["titolo"])}</b>'
@@ -914,14 +957,19 @@ def _telegram_request(method: str, fields: dict, file_field: str = None, file_pa
     else:
         body = urllib.parse.urlencode(fields).encode("utf-8")
         headers = {"Content-Type": "application/x-www-form-urlencoded"}
-    req = urllib.request.Request(url, data=body, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.status == 200
-    except urllib.error.HTTPError as e:
-        print(f"[ERROR] Telegram {method}: {e.code} {e.read().decode('utf-8', 'ignore')[:300]}")
-    except Exception as e:
-        print(f"[ERROR] Telegram {method}: {e}")
+
+    for tentativo in range(1, 4):
+        req = urllib.request.Request(url, data=body, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return resp.status == 200
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", "ignore")[:300]
+            print(f"[ERROR] Telegram {method} (tentativo {tentativo}/3): {e.code} {err_body}")
+        except Exception as e:
+            print(f"[ERROR] Telegram {method} (tentativo {tentativo}/3): {e}")
+        if tentativo < 3:
+            time.sleep(2 * tentativo)
     return False
 
 
@@ -938,15 +986,20 @@ def main():
     cfg = load_config()
     os.makedirs(DATA_DIR, exist_ok=True)
 
-    now_rome = datetime.now(ROME_TZ)
+    now_utc = datetime.now(timezone.utc)
+    now_rome = now_utc.astimezone(ROME_TZ)
     today_str = now_rome.strftime("%Y-%m-%d")
     canale = cfg.get("canale", "ALL")
-    github_event = os.getenv("GITHUB_EVENT_NAME", "")
+    github_event = os.getenv("GITHUB_EVENT_NAME", "local")
     forza = os.getenv("FORCE_SEND", "").lower() in ("1", "true", "yes")
 
+    print("=" * 65)
     print(f"[INFO] Avvio tracciamento orari Fisica (UniBo)")
-    print(f"[INFO] Data e ora attuale a Roma: {today_str} {now_rome.strftime('%H:%M:%S')}")
-    print(f"[INFO] Canale impostato: {canale}")
+    print(f"[INFO] Orario trigger UTC   : {now_utc.strftime('%Y-%m-%d %H:%M:%S')} UTC")
+    print(f"[INFO] Orario locale a Roma : {today_str} {now_rome.strftime('%H:%M:%S')} ({now_rome.tzname()})")
+    print(f"[INFO] Evento trigger       : {github_event} (forza_invio={forza})")
+    print(f"[INFO] Canale impostato     : {canale}")
+    print("=" * 65)
 
     oggi = now_rome.date()
     is_monday = (oggi.weekday() == 0)
@@ -962,14 +1015,24 @@ def main():
                 print("[INFO] Esecuzione di oggi già completata: salto per evitare doppioni.")
                 return
 
-    # Controllo e aggiornamento avvisi Virtuale
+    # 1. Controllo e aggiornamento avvisi Virtuale
     try:
         import virtuale_tracker
         virtuale_tracker.main()
     except Exception as e:
         print(f"[WARN] Controllo Virtuale non riuscito: {e}")
 
-    # Caricamento storico precedente
+    # 2. Recupero impegni Google Calendar e Google Tasks (graceful degradation)
+    calendar_events = []
+    active_tasks = []
+    try:
+        import google_personal_tracker
+        calendar_events = google_personal_tracker.ottieni_impegni_oggi(now_rome)
+        active_tasks = google_personal_tracker.ottieni_task_attivi(now_rome, max_items=10)
+    except Exception as e:
+        print(f"[WARN] Controllo Google Calendar/Tasks non riuscito (graceful degradation): {e}")
+
+    # 3. Caricamento storico precedente delle lezioni
     previous_schedule = []
     is_first_run = True
     if os.path.exists(PREVIOUS_SCHEDULE_FILE):
@@ -1017,13 +1080,20 @@ def main():
             raw_events.extend(extra_events)
 
     print(f"[INFO] Totale complessivo eventi acquisiti: {len(raw_events)}.")
-    if not raw_events and previous_schedule:
-        # API irraggiungibile: non sovrascriviamo lo storico (eviterebbe falsi "annullamenti")
-        print("[ERRORE] Nessun evento scaricato dall'API UniBo: interrompo senza modificare lo storico.")
-        sys.exit(1)
-
-    current_schedule = parse_events(raw_events, cfg["target_courses"], canale)
-    print(f"[INFO] {len(current_schedule)} lezioni corrispondono ai corsi seguiti.")
+    used_cached_schedule = False
+    if not raw_events:
+        if previous_schedule:
+            # Fallback su cache locale: se il sito UniBo è in manutenzione alle 06:30,
+            # usa l'orario in cache per non far mancare il report mattutino su Telegram.
+            print("[WARN] API UniBo momentaneamente offline (0 eventi): uso la cache locale (previous_schedule.json) come paracadute.")
+            current_schedule = previous_schedule
+            used_cached_schedule = True
+        else:
+            print("[ERRORE] Nessun evento scaricato dall'API UniBo e nessuna cache disponibile.")
+            sys.exit(1)
+    else:
+        current_schedule = parse_events(raw_events, cfg["target_courses"], canale)
+        print(f"[INFO] {len(current_schedule)} lezioni corrispondono ai corsi seguiti.")
 
     # Rilevamento variazioni
     changes = detect_schedule_changes(previous_schedule, current_schedule, today_str, target_courses=cfg.get("target_courses"))
@@ -1039,13 +1109,14 @@ def main():
     week_end_str = (now_rome.date() + timedelta(days=7)).strftime("%Y-%m-%d")
     week_lessons = [l for l in current_schedule if today_str <= l["data"] <= week_end_str]
 
-    export_csv(current_schedule, OUTPUT_CSV)
-    export_markdown_table(today_lessons, f"Lezioni di Oggi - {GIORNI_SETTIMANA[now_rome.weekday()]} {today_str}", OUTPUT_MD_OGGI)
-    export_markdown_table(week_lessons, f"Orario della Settimana ({today_str} - {week_end_str})", OUTPUT_MD_SETTIMANA)
-    export_markdown_table(current_schedule, "Calendario Completo Lezioni", OUTPUT_MD_COMPLETO)
-    export_html_table(current_schedule, f"Orario Lezioni Fisica 3° Anno - Aggiornato al {today_str}", OUTPUT_HTML)
-    export_ics(current_schedule, OUTPUT_ICS)
-    print("[INFO] File CSV / ICS / HTML / Markdown generati.")
+    if not used_cached_schedule:
+        export_csv(current_schedule, OUTPUT_CSV)
+        export_markdown_table(today_lessons, f"Lezioni di Oggi - {GIORNI_SETTIMANA[now_rome.weekday()]} {today_str}", OUTPUT_MD_OGGI)
+        export_markdown_table(week_lessons, f"Orario della Settimana ({today_str} - {week_end_str})", OUTPUT_MD_SETTIMANA)
+        export_markdown_table(current_schedule, "Calendario Completo Lezioni", OUTPUT_MD_COMPLETO)
+        export_html_table(current_schedule, f"Orario Lezioni Fisica 3° Anno - Aggiornato al {today_str}", OUTPUT_HTML)
+        export_ics(current_schedule, OUTPUT_ICS)
+        print("[INFO] File CSV / ICS / HTML / Markdown generati.")
 
     # Riepilogo nella pagina del workflow (nessuna Issue, nessuna email)
     _, summary_md = build_issue_markdown(today_lessons, week_lessons, changes, is_first_run, now_rome)
@@ -1057,18 +1128,16 @@ def main():
         except Exception as e:
             print(f"[WARN] Impossibile scrivere su GITHUB_STEP_SUMMARY: {e}")
 
-    # ---- Logica Notifiche: Lunedì vs Giorni Successivi ----
-    oggi = now_rome.date()
-    is_monday = (oggi.weekday() == 0)
+    # ---- Logica Notifiche: Lunedì, Mar-Ven e Weekend ----
     monday_date = oggi - timedelta(days=oggi.weekday())
     week_start_str = monday_date.isoformat()
-    week_end_date = monday_date + timedelta(days=6)
-    week_end_str = week_end_date.isoformat()
 
     # Riferimento del lunedì
     monday_lessons = load_monday_schedule(week_start_str)
-    if is_monday or not monday_lessons:
+    if (is_monday or not monday_lessons) and not used_cached_schedule:
         save_monday_schedule(week_start_str, current_schedule, now_rome.isoformat())
+        monday_lessons = current_schedule
+    elif not monday_lessons:
         monday_lessons = current_schedule
 
     # Rilevamento variazioni rispetto all'orario inviato il lunedì (per tutte le lezioni future da oggi in poi)
@@ -1081,22 +1150,27 @@ def main():
     today_modified = [c for c in changes_from_monday if c["data"] == today_str]
 
     is_variation_alert = bool(new_changes or today_modified)
+    is_feriale = oggi.weekday() <= 4
+    has_urgent_tasks = any(t.get("stato_scadenza") in ("scaduto", "oggi") for t in active_tasks)
 
     # Decisione di invio:
-    # 1. Lunedì: si invia SEMPRE la panoramica della settimana + immagine PNG del calendario
-    # 2. Da martedì in poi: si invia SOLO se ci sono variazioni rispetto a lunedì (o se forzato a mano)
+    # 1. Lunedì: panoramica della settimana + immagine PNG del calendario
+    # 2. Mar-Ven: report mattutino quotidiano alle 06:30 (testo senza PNG, salvo nuove variazioni)
+    # 3. Sab-Dom: invia solo se ci sono impegni su Google Calendar oggi, task in scadenza oggi o variazioni orario
     if is_monday:
         invia_testo = True
         invia_png = True
         changes_to_show = changes_from_monday
+    elif is_feriale:
+        invia_testo = True
+        invia_png = forza or bool(new_changes)
+        changes_to_show = list({make_change_id(c): c for c in new_changes + today_modified}.values())
     else:
-        # Mar-Ven: messaggio quotidiano con le lezioni di oggi (senza tabella PNG, salvo variazioni)
-        is_feriale = oggi.weekday() <= 4
-        invia_testo = forza or is_variation_alert or (is_feriale and bool(today_lessons))
+        invia_testo = forza or is_variation_alert or bool(calendar_events) or has_urgent_tasks
         invia_png = forza or bool(new_changes)
         changes_to_show = list({make_change_id(c): c for c in new_changes + today_modified}.values())
 
-    # Settimana mostrata nell'immagine: quella corrente, o la prossima se è weekend (sabato/domenica pomeriggio)
+    # Settimana mostrata nell'immagine: quella corrente, o la prossima se è weekend
     is_weekend = now_rome.weekday() >= 5
     lunedi_img = oggi - timedelta(days=oggi.weekday())
     if is_weekend:
@@ -1104,8 +1178,17 @@ def main():
 
     upcoming = [l for l in current_schedule if l["data"] >= today_str]
     messaggio = build_telegram_message(
-        today_lessons, upcoming, changes_to_show, is_first_run, now_rome, canale,
-        is_monday=is_monday, is_variation_alert=(not is_monday and is_variation_alert)
+        today_lessons,
+        upcoming,
+        changes_to_show,
+        is_first_run,
+        now_rome,
+        canale,
+        is_monday=is_monday,
+        is_variation_alert=(not is_monday and is_variation_alert),
+        used_cached_schedule=used_cached_schedule,
+        calendar_events=calendar_events,
+        active_tasks=active_tasks,
     )
 
     print("\n--- ANTEPRIMA TELEGRAM ---\n")
@@ -1121,7 +1204,7 @@ def main():
     inviato = False
 
     if not invia_testo:
-        print("[INFO] Nessuna variazione rispetto a lunedì (o già notificata): silenzio, nessuna notifica inviata.")
+        print("[INFO] Weekend senza impegni/variazioni: silenzio, nessuna notifica inviata.")
     elif not tg_configurato:
         print("[INFO] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID non configurati: solo anteprima.")
     else:
@@ -1152,16 +1235,18 @@ def main():
                 notified_ids.add(make_change_id(c))
             save_notified_changes(week_start_str, notified_ids)
 
-    # Salvataggio dello stato
-    with open(PREVIOUS_SCHEDULE_FILE, "w", encoding="utf-8") as f:
-        json.dump({"canale": canale, "last_updated": now_rome.isoformat(), "lessons": current_schedule},
-                  f, indent=2, ensure_ascii=False)
+    # Salvataggio dello stato (non sovrascrive lo storico se abbiamo usato la cache d'emergenza)
+    if not used_cached_schedule:
+        with open(PREVIOUS_SCHEDULE_FILE, "w", encoding="utf-8") as f:
+            json.dump({"canale": canale, "last_updated": now_rome.isoformat(), "lessons": current_schedule},
+                      f, indent=2, ensure_ascii=False)
+        print(f"[INFO] Stato aggiornato salvato in {PREVIOUS_SCHEDULE_FILE}")
+
     ultimo["ultima_esecuzione"] = today_str
     if inviato:
         ultimo["ultimo_invio"] = now_rome.isoformat(timespec="seconds")
     with open(ULTIMO_INVIO_FILE, "w", encoding="utf-8") as f:
         json.dump(ultimo, f, indent=2, ensure_ascii=False)
-    print(f"[INFO] Stato aggiornato salvato in {PREVIOUS_SCHEDULE_FILE}")
 
 
 if __name__ == "__main__":

@@ -1,87 +1,123 @@
-# 🎓 Tracciatore Automatico Orario Lezioni - Laurea in Fisica (UniBo)
+# 📚 Bot Orario Lezioni, Virtuale, Google Calendar & Tasks — Fisica UniBo (3° Anno)
 
-Sistema autonomo basato su **GitHub Actions** che interroga quotidianamente l'orario ufficiale del Corso di Laurea in Fisica dell'Università di Bologna (codice corso `9244`). La mattina molto presto (**06:30 ora italiana**) controlla se ci sono variazioni rispetto all'orario inviato il lunedì e, in caso di modifiche (cambio aula, cambio orario o lezioni annullate), ti avvisa immediatamente su **Telegram**.
+Sistema di automazione **100% Cloud e gratuito** (basato su **GitHub Actions** + **cron-job.org**) che monitora l'orario delle lezioni del 3° anno di Fisica (Università di Bologna), gli avvisi dei docenti su **Virtuale (Moodle)**, gli impegni personali su **Google Calendar** e le scadenze su **Google Tasks**, inviando notifiche strutturate su **Telegram**.
 
----
-
-## 📌 Corsi Monitorati (3° Anno - Canale M-Z)
-
-1. **Meccanica Quantistica** (1° semestre)
-2. **Fisica Nucleare e Subnucleare** (1° semestre)
-3. **Fisica della Materia** (1° semestre)
-4. **Laboratorio di Elettronica** (1° semestre)
-5. **Attività Formativa e di Orientamento** (tirocinio / preparazione tesi)
-6. **Astrofisica** (1° semestre)
-7. **Data Science** (cod. 85302, mutuato da Scienza dei Materiali - 1° semestre)
-8. **Elementi di Teoria della Relatività Generale** (2° semestre)
-9. **Topics in Mathematical Methods and Models in Theoretical Physics** (2° semestre)
+> **Zero PC necessario:** Tutte le esecuzioni avvengono nel cloud su GitHub Actions. Anche la configurazione iniziale di Google può essere effettuata interamente da **telefono o browser web**.
 
 ---
 
-## ⚡ Caratteristiche Principali
+## 📲 Struttura del Report Mattutino (ore 06:30)
 
-- 🤖 **100% Autonomo**: Eseguito su GitHub Actions ogni mattina alle **06:30 italiane**.
-- 📱 **Zero Spam di Notifiche**:
-  - **Lunedì mattina**: invio della panoramica della settimana + immagine PNG del calendario settimanale (base di riferimento).
-  - **Da martedì a domenica**: esecuzione silenziosa. Se non ci sono variazioni rispetto a lunedì, **nessuna notifica**.
-  - **In caso di variazioni**: notifica immediata con vecchi e nuovi orari/aule evidenziati e link Google Maps.
-- 🚨 **Rilevamento Intelligente rispetto a Lunedì**: Spostamenti di aula, anticipi/posticipi di orario e cancellazioni segnalati con massima evidenza (`<s>Vecchia Aula</s> ➜ Nuova Aula`).
-- 🗺️ **Link Google Maps diretti**: Cliccando sull'aula nel messaggio Telegram si apre direttamente la posizione dell'edificio su Google Maps.
-- 📊 **Griglia Settimanale ad Immagine (PNG)**: Calendario visuale a blocchi colorati per materia, inviato il lunedì mattina e aggiornato in caso di variazioni.
-- 📢 **Avvisi di Virtuale (Moodle)**:
-  - Notifica immediata su Telegram appena un professore pubblica un nuovo post nel forum avvisi del corso.
-  - Testo pulito con emoji della materia, autore, data e link diretto per aprire l'avviso su Virtuale.
-  - Sezione riepilogativa dedicata in coda al messaggio mattutino delle 06:30 con gli avvisi delle ultime 48 ore.
-- 📥 **Tabelle e Calendario sempre aggiornati nel repository**:
-  - `orario_lezioni.csv`: foglio di calcolo esportato (Excel / Google Sheets).
-  - `orario_lezioni.ics`: calendario standard importabile su Google Calendar, Apple Calendar o Outlook.
-  - `orario_lezioni.html`: pagina web visuale responsive.
-  - `orario_oggi.md` e `orario_settimana.md`: riassunti in Markdown.
+Ogni mattina da lunedì a venerdì alle **06:30** (e nel weekend se hai impegni/scadenze o cambi d'orario), il bot invia un messaggio HTML organizzato in **4 sezioni**:
+
+1. 📅 **Orario Lezioni di Oggi**: orari, pause caffè, aule con link diretto a **Google Maps**, docenti e note. Il lunedì mattina allega anche l'immagine PNG della griglia settimanale (negli altri giorni l'immagine viene allegata solo se ci sono cambi d'aula o d'orario rispetto a lunedì).
+   - *Paracadute anti-manutenzione UniBo*: se alle 06:30 il sito `corsi.unibo.it` restituisce `503 Backend fetch failed`, il bot utilizza automaticamente la cache locale (`data/previous_schedule.json`) segnalandolo con una nota, così il report arriva comunque puntuale.
+2. 🗓️ **Impegni Personali (Google Calendar)**: tutti gli eventi della giornata (`00:00–23:59` `Europe/Rome`) letti dai tuoi calendari attivi (escludendo automaticamente calendari di lezioni UniBo o festività per evitare doppioni).
+3. ✅ **Task & Da Fare (Google Tasks)**: task scaduti (🔴), in scadenza oggi (🟠) e task aperti senza data (⬜).
+4. 📢 **Avvisi Recenti da Virtuale (ultime 48h)**: riepilogo degli ultimi annunci pubblicati dai docenti con link diretto al post su Virtuale.
 
 ---
 
-## ⚙️ Configurazione Secrets su GitHub
+## 🔒 Visibilità Privata del Repository
 
-I secret da impostare in **Settings** > **Secrets and variables** > **Actions**:
-1. `TELEGRAM_BOT_TOKEN`: Token del bot ottenuto da `@BotFather`.
-2. `TELEGRAM_CHAT_ID`: Il tuo ID numerico Telegram (ottenibile da `@userinfobot`).
-3. `VIRTUALE_RSS_FEEDS`: Stringa JSON con i link RSS dei corsi, ad esempio:
+Per tutelare la privacy dei tuoi orari e dello storico avvisi, il repository è impostato come **Privato** (GitHub offre 2.000 minuti/mese gratuiti su GitHub Actions per i repository privati):
+
+```bash
+gh repo edit Martiri/bot-orario-lezioni-fisica --visibility private --accept-visibility-change-consequences
+```
+
+---
+
+## 📢 Configurazione Avvisi Virtuale (Moodle UniBo)
+
+Il modulo [`virtuale_tracker.py`](file:///home/franco/antigravity/git_hub/bot-orario-lezioni-fisica/virtuale_tracker.py) supporta due canali complementari (gira ogni 2 ore nei giorni feriali tra le 07:00 e le 19:00 tramite [`.github/workflows/avvisi_virtuale.yml`](file:///home/franco/antigravity/git_hub/bot-orario-lezioni-fisica/.github/workflows/avvisi_virtuale.yml)):
+
+### Metodo 1: Inoltro Email da Outlook UniBo a Gmail (Attivo)
+1. Su Outlook Web (`outlook.office.com` con account `@studio.unibo.it`), crea una regola che inoltri le email provenienti da `virtuale.unibo.it` (o con oggetto contenente i corsi) al tuo indirizzo Gmail.
+2. Genera una **Password per le app** di Google (`https://myaccount.google.com/apppasswords`).
+3. Configura i secret `EMAIL_ACCOUNT` e `EMAIL_APP_PASSWORD`.
+
+### Metodo 2: Feed RSS Privati di Virtuale (`VIRTUALE_RSS_FEEDS`)
+Se un docente abilita il feed RSS sul forum *Avvisi* del corso su Virtuale:
+1. Entra nel corso su `virtuale.unibo.it` ➔ clicca sul forum **Avvisi**.
+2. Clicca sull'icona dell'ingranaggio in alto a destra ➔ **Feed RSS di questa attività** e copia l'URL contenente il tuo token privato.
+3. Salva i link nel secret `VIRTUALE_RSS_FEEDS` in formato JSON:
    ```json
    {
-     "Meccanica Quantistica": "https://virtuale.unibo.it/mod/forum/rss.php?...",
-     "Fisica Nucleare e Subnucleare": "https://virtuale.unibo.it/mod/forum/rss.php?...",
-     "Laboratorio di Elettronica": "https://virtuale.unibo.it/mod/forum/rss.php?..."
+     "Meccanica Quantistica": "https://virtuale.unibo.it/rss/file.php/...",
+     "Fisica Nucleare e Subnucleare": "https://virtuale.unibo.it/rss/file.php/..."
    }
    ```
 
-### 🔍 Come ottenere i link RSS da Virtuale (Moodle):
-1. Accedi a [virtuale.unibo.it](https://virtuale.unibo.it) con le tue credenziali UniBo.
-2. Entra nella pagina del corso (es. *Meccanica Quantistica*).
-3. Apri il **Forum Annunci / Avvisi del docente**.
-4. Cerca l'icona o la voce **Feed RSS** (nella colonna laterale di amministrazione del forum o nel menu delle opzioni) e fai click destro $\rightarrow$ **Copia indirizzo link**.
-5. Inserisci il link nel Secret `VIRTUALE_RSS_FEEDS`.
+---
+
+## 🗓️ Setup Google Calendar & Google Tasks (100% Gratuito, Solo Lettura)
+
+Il modulo [`google_personal_tracker.py`](file:///home/franco/antigravity/git_hub/bot-orario-lezioni-fisica/google_personal_tracker.py) richiede solo permessi **readonly** (`calendar.readonly` e `tasks.readonly`). Se i secret non sono configurati, il bot continua a funzionare normalmente inviando lezioni e avvisi Virtuale (*graceful degradation*).
+
+### Passo 1: Creazione Credenziali su Google Cloud Console (una sola volta, anche da telefono)
+1. Apri [Google Cloud Console](https://console.cloud.google.com/) e crea un nuovo progetto gratuito (es. `Bot-Orario-UniBo`).
+2. Vai su **APIs & Services ➔ Library** e abilita queste due API gratuite:
+   - **Google Calendar API**
+   - **Google Tasks API**
+3. Vai su **APIs & Services ➔ OAuth consent screen**:
+   - Scegli **External**, inserisci un nome (es. `Bot Orario`) e la tua email.
+   - **IMPORTANTE:** Nella schermata *OAuth consent screen*, clicca su **"PUBLISH APP" (Portala in stato "In production")**. *Nota: è gratuito al 100% e non richiede verifica da parte di Google per uso personale, ma evita che il Refresh Token scada dopo 7 giorni!*
+4. Vai su **APIs & Services ➔ Credentials ➔ + CREATE CREDENTIALS ➔ OAuth client ID**:
+   - Se vuoi fare tutto da **Telefono / Browser Web** (Metodo A sotto): scegli **Web application** e in *Authorized redirect URIs* aggiungi:
+     `https://developers.google.com/oauthplayground`
+   - Se vuoi usare lo script [`setup_google_auth.py`](file:///home/franco/antigravity/git_hub/bot-orario-lezioni-fisica/setup_google_auth.py) (Metodo B sotto): scegli **Desktop app** (o aggiungi `http://localhost:8765` ai redirect URI).
+5. Copia il **Client ID** e il **Client Secret**.
 
 ---
 
-## 📁 Struttura del Progetto
+### Passo 2: Ottenere il `G_REFRESH_TOKEN` (Scegli Metodo A da Telefono oppure Metodo B da PC)
 
-```text
-├── .github/
-│   └── workflows/
-│       ├── orario_lezioni.yml     # Workflow mattutino (06:30) orario e variazioni
-│       └── avvisi_virtuale.yml    # Workflow periodico diurno (ogni 2 ore) avvisi Virtuale
-├── data/
-│   ├── monday_schedule.json       # Orario inviato lunedì (base di confronto settimanale)
-│   ├── previous_schedule.json     # Ultimo stato orari scaricato dall'API UniBo
-│   ├── avvisi_virtuale_visti.json # Storico avvisi Virtuale già notificati
-│   └── ultimo_invio.json          # Tracciamento orario delle notifiche inviate
-├── config.json                    # Configurazione corso, canale M-Z e corsi seguiti
-├── orario_tracker.py              # Script tracciamento orario e rendering grafico PNG
-├── virtuale_tracker.py            # Modulo per download e notifica feed RSS Virtuale
-├── requirements.txt               # Dipendenze Python (matplotlib)
-├── orario_lezioni.csv             # Tabella orari esportata
-├── orario_lezioni.ics             # File calendario iCal
-├── orario_lezioni.html            # Tabella visuale responsive
-├── orario_oggi.md                 # Markdown lezioni del giorno
-└── orario_settimana.md            # Markdown settimana corrente
+#### 📱 Metodo A — 100% da Telefono / Browser Web (Senza PC)
+1. Apri dal telefono o dal browser [Google OAuth 2.0 Playground](https://developers.google.com/oauthplayground/).
+2. Clicca sull'icona dell'**ingranaggio ⚙️** in alto a destra:
+   - Metti la spunta su **"Use your own OAuth credentials"**.
+   - Incolla il tuo **OAuth Client ID** e **OAuth Client Secret** e chiudi il menu.
+3. Nel **Step 1 (Select & authorize APIs)**, nella casella *Input your own scopes*, incolla esattamente:
+   ```text
+   https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks.readonly
+   ```
+4. Clicca su **Authorize APIs** e accedi con il tuo account Google (se compare l'avviso "App non verificata", clicca su *Avanzate ➔ Vai a Bot Orario*).
+5. Nel **Step 2 (Exchange authorization code for tokens)**, clicca su **Exchange authorization code for tokens**.
+6. Copia il valore di **`refresh_token`** e salvalo insieme a Client ID e Client Secret nei **GitHub Secrets** (dalla pagina web del repo `Settings ➔ Secrets and variables ➔ Actions`).
+
+#### 💻 Metodo B — Tramite Script Automatico (`setup_google_auth.py`)
+Esegui una sola volta:
+```bash
+python3 setup_google_auth.py
+```
+Lo script aprirà il browser, genererà il `G_REFRESH_TOKEN` e caricherà automaticamente i 3 secret su GitHub tramite `gh secret set`.
+
+---
+
+## 🔑 Elenco Completo dei GitHub Secrets
+
+Tutti i secret possono essere impostati da riga di comando con `gh secret set` oppure da web (`Settings ➔ Secrets and variables ➔ Actions`):
+
+| Nome Secret | Obbligatorio | Descrizione |
+| :--- | :---: | :--- |
+| `TELEGRAM_BOT_TOKEN` | ✅ Sì | Token del bot Telegram fornito da `@BotFather` |
+| `TELEGRAM_CHAT_ID` | ✅ Sì | Il tuo Chat ID numerico su Telegram |
+| `EMAIL_ACCOUNT` | Consigliato | Indirizzo Gmail che riceve gli inoltri di Virtuale |
+| `EMAIL_APP_PASSWORD` | Consigliato | Password per le app di Gmail (16 caratteri) |
+| `VIRTUALE_RSS_FEEDS` | Opzionale | JSON `{"Materia": "URL_RSS"}` per eventuali feed RSS di Virtuale |
+| `G_CLIENT_ID` | Opzionale | OAuth 2.0 Client ID di Google Cloud |
+| `G_CLIENT_SECRET` | Opzionale | OAuth 2.0 Client Secret di Google Cloud |
+| `G_REFRESH_TOKEN` | Opzionale | OAuth 2.0 Refresh Token per Google Calendar e Google Tasks |
+
+### Comandi rapidi `gh secret set`:
+```bash
+gh secret set TELEGRAM_BOT_TOKEN --repo Martiri/bot-orario-lezioni-fisica
+gh secret set TELEGRAM_CHAT_ID --repo Martiri/bot-orario-lezioni-fisica
+gh secret set EMAIL_ACCOUNT --repo Martiri/bot-orario-lezioni-fisica
+gh secret set EMAIL_APP_PASSWORD --repo Martiri/bot-orario-lezioni-fisica
+gh secret set VIRTUALE_RSS_FEEDS --repo Martiri/bot-orario-lezioni-fisica
+gh secret set G_CLIENT_ID --repo Martiri/bot-orario-lezioni-fisica
+gh secret set G_CLIENT_SECRET --repo Martiri/bot-orario-lezioni-fisica
+gh secret set G_REFRESH_TOKEN --repo Martiri/bot-orario-lezioni-fisica
 ```

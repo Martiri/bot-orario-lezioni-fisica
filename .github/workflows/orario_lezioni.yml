@@ -2,19 +2,20 @@ name: Tracciamento Orario Lezioni Fisica UniBo
 
 on:
   schedule:
-    # Controllo mattutino presto su Telegram (verso le 06:20-06:30 italiane).
-    # Minuti non congestionati (:20) per evitare ritardi di accodamento globali su GitHub Actions.
-    - cron: '20 4 * * *'
-    - cron: '20 5 * * *'
+    # Controllo mattutino alle 06:30 ora italiana (Europe/Rome).
+    # 05:30 UTC = 06:30 CET (ora solare) | 04:30 UTC = 06:30 CEST (ora legale)
+    # In affiancamento al trigger istantaneo di cron-job.org via workflow_dispatch.
+    - cron: '30 4 * * *'
+    - cron: '30 5 * * *'
   workflow_dispatch:
     inputs:
       forza_invio:
-        description: 'Invia la notifica Telegram anche se non ci sono variazioni'
+        description: 'Invia la notifica Telegram anche se già inviata oggi'
         type: boolean
         default: false
 
 permissions:
-  contents: write  # Per salvare storico e tabelle aggiornate
+  contents: write  # Per salvare storico e tabelle aggiornate (mantiene attivo anche il cron < 60gg)
 
 jobs:
   track-and-notify:
@@ -46,9 +47,14 @@ jobs:
           EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
           IMAP_SERVER: ${{ secrets.IMAP_SERVER }}
           VIRTUALE_RSS_FEEDS: ${{ secrets.VIRTUALE_RSS_FEEDS }}
+          G_CLIENT_ID: ${{ secrets.G_CLIENT_ID }}
+          G_CLIENT_SECRET: ${{ secrets.G_CLIENT_SECRET }}
+          G_REFRESH_TOKEN: ${{ secrets.G_REFRESH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
+          set -o pipefail
+          echo "Trigger UTC: $(date -u '+%Y-%m-%d %H:%M:%S UTC') | Trigger Rome: $(TZ=Europe/Rome date '+%Y-%m-%d %H:%M:%S %Z') | Event: ${{ github.event_name }}"
           # In caso di errore: secondo tentativo dopo 90s per distinguere un guasto temporaneo da uno persistente
           for tentativo in 1 2; do
             if python orario_tracker.py 2>&1 | tee run.log; then
@@ -70,6 +76,7 @@ jobs:
             echo "Nessun cambiamento nei file tracciati."
           else
             git commit -m "Aggiornamento orario e storico lezioni [skip ci]"
+            git pull --rebase origin main || true
             git push
           fi
 
