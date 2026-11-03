@@ -1,6 +1,17 @@
 {
-  "week_start": "2026-10-26",
+  "week_start": "2026-11-02",
   "notified_ids": [
-    "CAMBIO_AULA_2026-11-02_fisica nucleare e subnucleare_M-Z_aula 1 scienze farmaceutiche (_aula a. ghigi (accesso da via"
+    "CAMBIO_ORARIO_2026-11-04_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
+    "CAMBIO_ORARIO_2026-11-04_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
+    "CAMBIO_ORARIO_2026-11-11_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
+    "CAMBIO_ORARIO_2026-11-11_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
+    "CAMBIO_ORARIO_2026-11-18_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
+    "CAMBIO_ORARIO_2026-11-18_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
+    "CAMBIO_ORARIO_2026-11-25_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
+    "CAMBIO_ORARIO_2026-11-25_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
+    "CAMBIO_ORARIO_2026-12-02_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
+    "CAMBIO_ORARIO_2026-12-02_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
+    "CAMBIO_ORARIO_2026-12-09_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
+    "CAMBIO_ORARIO_2026-12-09_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00"
   ]
 }
