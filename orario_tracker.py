@@ -7,7 +7,7 @@ import time
 import unicodedata
 import urllib.request
 import urllib.parse
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 # Percorsi file
