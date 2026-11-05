@@ -1,6 +1,6 @@
 {
   "canale": "M-Z",
-  "last_updated": "2026-11-04T06:31:12.149405+01:00",
+  "last_updated": "2026-11-05T06:31:06.505763+01:00",
   "lessons": [
     {
       "id": "2026-11-02_FISICA NUCLEARE E SUBNUCLEARE_M-Z_09:00 - 11:00",
@@ -1730,8 +1730,8 @@
       "corso_completo": "FISICA NUCLEARE E SUBNUCLEARE / (M-Z)",
       "canale": "M-Z",
       "docente": "Iacopo Vivarelli",
-      "aula": "AULA VII PIANO",
-      "indirizzo": "Piazza di Porta San Donato, 5 - Bologna",
+      "aula": "AULA B (ANATOMIA)",
+      "indirizzo": "Via Irnerio, 48 - Bologna",
       "note": "",
       "start_iso": "2026-12-22T09:00:00",
       "end_iso": "2026-12-22T11:00:00"
