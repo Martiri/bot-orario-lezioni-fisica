@@ -121,20 +121,17 @@ gh secret set G_CLIENT_ID --repo Martiri/bot-orario-lezioni-fisica
 gh secret set G_CLIENT_SECRET --repo Martiri/bot-orario-lezioni-fisica
 gh secret set G_REFRESH_TOKEN --repo Martiri/bot-orario-lezioni-fisica
 ```
-## 🌐 URL del calendario .ics
+---
 
-Il file `orario_lezioni.ics` viene pubblicato su GitHub Pages. Dopo il primo esito del workflow, l'URL sarà:
+## 🌐 URL del Calendario `.ics` per Telefono (GitHub Pages)
 
+Il file [`orario_lezioni.ics`](file:///home/franco/antigravity/git_hub/bot-orario-lezioni-fisica/orario_lezioni.ics) viene aggiornato automaticamente sul branch `gh-pages` ad ogni esecuzione del workflow [`.github/workflows/orario_lezioni.yml`](file:///home/franco/antigravity/git_hub/bot-orario-lezioni-fisica/.github/workflows/orario_lezioni.yml) ed è servito tramite **GitHub Pages** all'indirizzo diretto:
+
+```text
+https://martiri.github.io/bot-orario-lezioni-fisica/orario_lezioni.ics
 ```
-https://<USERNAME>.github.io/bot-orario-lezioni-fisica/orario_lezioni.ics
-```
 
-Sostituisci `<USERNAME>` con il tuo nome utente GitHub. Il repository rimane **privato**; la pagina è accessibile solo dopo aver effettuato il login su GitHub.
-
-### Attivare GitHub Pages
-
-1. Vai su **Settings → Pages** del repository.
-2. Seleziona **Source:** `gh-pages` branch, root.
-3. Salva.
-
-Il file sarà disponibile subito dopo il successivo run del workflow (`workflow_dispatch` o cron).
+- **Nota sulla privacy**: Il codice sorgente, i log e lo storico del repository `Martiri/bot-orario-lezioni-fisica` restano **Privati**, mentre GitHub Pages espone unicamente il singolo file `orario_lezioni.ics` (con `Content-Type: text/calendar`) in modo che le app calendario (Google Calendar, Apple Calendar, DAVx⁵ / ICSx⁵ su Android) possano sincronizzarlo automaticamente senza errori di autenticazione.
+- **Come iscriversi per averlo sul telefono**:
+  - **Tramite Google Calendar** (sincronizzato automaticamente con l'app Google Calendar su Android/iOS): apri [Google Calendar da browser](https://calendar.google.com/calendar/u/0/r/settings/addbyurl) ➔ *Aggiungi calendario* ➔ **Da URL** ➔ incolla `https://martiri.github.io/bot-orario-lezioni-fisica/orario_lezioni.ics` ➔ clicca su *Aggiungi calendario*, poi attiva la spunta sul calendario nell'app del telefono.
+  - **Tramite Apple Calendar (iOS)** o **ICSx⁵ (Android)**: aggiungi una nuova sottoscrizione calendario (CalDAV / Webcal) incollando direttamente l'URL sopra indicato.
