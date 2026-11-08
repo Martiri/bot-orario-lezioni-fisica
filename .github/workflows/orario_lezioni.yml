@@ -79,7 +79,6 @@ jobs:
             git pull --rebase origin main || true
             git push
           fi
-
       - name: Carica tabelle scaricabili (GitHub Artifacts)
         uses: actions/upload-artifact@v4
         with:
@@ -91,6 +90,29 @@ jobs:
             orario_lezioni.html
             orario_oggi.md
             orario_settimana.md
+
+      - name: Publish .ics to GitHub Pages (branch gh-pages)
+        if: ${{ success() }}
+        run: |
+          cp orario_lezioni.ics /tmp/orario_lezioni.ics
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null 2>&1; then
+            git fetch origin gh-pages
+            git checkout -B gh-pages origin/gh-pages
+          else
+            git checkout --orphan gh-pages
+            git rm -rf . || true
+            git clean -fdx || true
+          fi
+          cp /tmp/orario_lezioni.ics orario_lezioni.ics
+          git add orario_lezioni.ics
+          if git diff --staged --quiet; then
+            echo "Nessun cambiamento nel file .ics su gh-pages."
+          else
+            git commit -m "Update calendar .ics [skip ci]"
+            git push -f origin gh-pages
+          fi
 
       - name: Avviso Telegram in caso di errore persistente
         if: failure()

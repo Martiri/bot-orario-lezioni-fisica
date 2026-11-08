@@ -121,3 +121,20 @@ gh secret set G_CLIENT_ID --repo Martiri/bot-orario-lezioni-fisica
 gh secret set G_CLIENT_SECRET --repo Martiri/bot-orario-lezioni-fisica
 gh secret set G_REFRESH_TOKEN --repo Martiri/bot-orario-lezioni-fisica
 ```
+## 🌐 URL del calendario .ics
+
+Il file `orario_lezioni.ics` viene pubblicato su GitHub Pages. Dopo il primo esito del workflow, l'URL sarà:
+
+```
+https://<USERNAME>.github.io/bot-orario-lezioni-fisica/orario_lezioni.ics
+```
+
+Sostituisci `<USERNAME>` con il tuo nome utente GitHub. Il repository rimane **privato**; la pagina è accessibile solo dopo aver effettuato il login su GitHub.
+
+### Attivare GitHub Pages
+
+1. Vai su **Settings → Pages** del repository.
+2. Seleziona **Source:** `gh-pages` branch, root.
+3. Salva.
+
+Il file sarà disponibile subito dopo il successivo run del workflow (`workflow_dispatch` o cron).
