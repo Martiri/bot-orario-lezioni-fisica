@@ -1,19 +1,6 @@
 {
-  "week_start": "2026-11-02",
+  "week_start": "2026-11-09",
   "notified_ids": [
-    "CAMBIO_AULA_2026-11-09_fisica nucleare e subnucleare_M-Z_aula 1 scienze farmaceutiche (_aula g belmeloro",
-    "CAMBIO_AULA_2026-12-22_fisica nucleare e subnucleare_M-Z_aula vii piano_aula b (anatomia)",
-    "CAMBIO_ORARIO_2026-11-04_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
-    "CAMBIO_ORARIO_2026-11-04_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
-    "CAMBIO_ORARIO_2026-11-11_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
-    "CAMBIO_ORARIO_2026-11-11_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
-    "CAMBIO_ORARIO_2026-11-18_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
-    "CAMBIO_ORARIO_2026-11-18_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
-    "CAMBIO_ORARIO_2026-11-25_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
-    "CAMBIO_ORARIO_2026-11-25_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
-    "CAMBIO_ORARIO_2026-12-02_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
-    "CAMBIO_ORARIO_2026-12-02_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
-    "CAMBIO_ORARIO_2026-12-09_fisica della materia_M-Z_11:00 - 13:00_09:00 - 11:00",
-    "CAMBIO_ORARIO_2026-12-09_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00"
+    "CANCELLAZIONE_2026-11-16_fisica nucleare e subnucleare_M-Z_09:00 - 11:00 in aula 1 scienz_non piu in calendario"
   ]
 }
