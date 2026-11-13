@@ -1,6 +1,4 @@
 ﻿Data,Giorno,Orario,Insegnamento,Canale,Docente,Aula,Indirizzo,Note
-2026-11-05,Giovedì,09:00 - 11:00,MECCANICA QUANTISTICA,M-Z,Francesco Ravanini,AULA MAGNA,"Viale Carlo Berti Pichat, 5 - Bologna",
-2026-11-05,Giovedì,11:00 - 13:00,FISICA NUCLEARE E SUBNUCLEARE,M-Z,Iacopo Vivarelli,AULA MAGNA,"Viale Carlo Berti Pichat, 5 - Bologna",
 2026-11-06,Venerdì,09:00 - 11:00,MECCANICA QUANTISTICA,M-Z,Francesco Ravanini,AULA MAGNA BIOCHIMICA (Accesso dal I piano),"Via Irnerio, 48 - Bologna",
 2026-11-06,Venerdì,11:00 - 13:00,ASTROFISICA,TUTTI,Barbara Lanzoni,AULA A EST,VIA Irnerio 42 - Bologna,
 2026-11-06,Venerdì,14:00 - 16:00,LABORATORIO DI ELETTRONICA,TUTTI,Gilda Scioli,AULA MAGNA,"Via Filippo Re, 10 - Bologna",
@@ -19,6 +17,7 @@
 2026-11-13,Venerdì,09:00 - 11:00,MECCANICA QUANTISTICA,M-Z,Francesco Ravanini,AULA MAGNA BIOCHIMICA (Accesso dal I piano),"Via Irnerio, 48 - Bologna",
 2026-11-13,Venerdì,11:00 - 13:00,ASTROFISICA,TUTTI,Barbara Lanzoni,AULA A EST,VIA Irnerio 42 - Bologna,
 2026-11-13,Venerdì,14:00 - 18:00,LABORATORIO DI ELETTRONICA,TUTTI,Gilda Scioli,Aula da definire,,Turni di laboratorio
+2026-11-16,Lunedì,09:00 - 11:00,FISICA NUCLEARE E SUBNUCLEARE,M-Z,Iacopo Vivarelli,AULA B (FARMACOLOGIA),"Via Irnerio, 48 - Bologna",
 2026-11-16,Lunedì,11:00 - 13:00,LABORATORIO DI ELETTRONICA,TUTTI,Gilda Scioli,AULA MAGNA,"Viale Carlo Berti Pichat, 5 - Bologna",
 2026-11-16,Lunedì,16:00 - 18:00,DATA SCIENCE,TUTTI,Domenico Di Sante,AULA B (BIOCHIMICA),"Via Irnerio, 48 - Bologna",
 2026-11-17,Martedì,09:00 - 11:00,FISICA NUCLEARE E SUBNUCLEARE,M-Z,Iacopo Vivarelli,AULA VII PIANO,"Piazza di Porta San Donato, 5 - Bologna",
