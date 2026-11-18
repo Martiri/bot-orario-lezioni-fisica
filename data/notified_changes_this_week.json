@@ -1,7 +1,7 @@
 {
-  "week_start": "2026-11-09",
+  "week_start": "2026-11-16",
   "notified_ids": [
-    "CAMBIO_AULA_2026-11-16_fisica nucleare e subnucleare_M-Z_aula 1 scienze farmaceutiche (_aula b (farmacologia)",
-    "CANCELLAZIONE_2026-11-16_fisica nucleare e subnucleare_M-Z_09:00 - 11:00 in aula 1 scienz_non piu in calendario"
+    "CAMBIO_ORARIO_2026-11-26_fisica nucleare e subnucleare_M-Z_11:00 - 13:00_09:00 - 11:00",
+    "CAMBIO_ORARIO_2026-11-26_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00"
   ]
 }
