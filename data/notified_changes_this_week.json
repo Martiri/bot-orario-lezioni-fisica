@@ -2,6 +2,9 @@
   "week_start": "2026-11-16",
   "notified_ids": [
     "CAMBIO_ORARIO_2026-11-26_fisica nucleare e subnucleare_M-Z_11:00 - 13:00_09:00 - 11:00",
-    "CAMBIO_ORARIO_2026-11-26_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00"
+    "CAMBIO_ORARIO_2026-11-26_meccanica quantistica_M-Z_09:00 - 11:00_11:00 - 13:00",
+    "CANCELLAZIONE_2026-11-30_laboratorio di elettronica_TUTTI_11:00 - 13:00 in aula magna_non piu in calendario",
+    "CANCELLAZIONE_2026-12-14_laboratorio di elettronica_TUTTI_11:00 - 13:00 in aula magna_non piu in calendario",
+    "CANCELLAZIONE_2026-12-21_laboratorio di elettronica_TUTTI_11:00 - 13:00 in aula magna_non piu in calendario"
   ]
 }
