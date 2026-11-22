@@ -1,3 +1,3 @@
-# Lezioni di Oggi - Sabato 2026-11-21
+# Lezioni di Oggi - Domenica 2026-11-22
 
 _Nessuna lezione programmata per questo periodo._

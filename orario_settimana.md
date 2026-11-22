@@ -1,4 +1,4 @@
-# Orario della Settimana (2026-11-21 - 2026-11-28)
+# Orario della Settimana (2026-11-22 - 2026-11-29)
 
 | Data | Giorno | Orario | Insegnamento | Canale | Aula | Indirizzo | Docente | Note |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
