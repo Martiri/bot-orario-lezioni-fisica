@@ -2,9 +2,6 @@
 
 | Data | Giorno | Orario | Insegnamento | Canale | Aula | Indirizzo | Docente | Note |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| 2026-11-16 | Lunedì | **09:00 - 11:00** | **FISICA NUCLEARE E SUBNUCLEARE** | M-Z | AULA B (FARMACOLOGIA) | Via Irnerio, 48 - Bologna | Iacopo Vivarelli | - |
-| 2026-11-16 | Lunedì | **11:00 - 13:00** | **LABORATORIO DI ELETTRONICA** | TUTTI | AULA MAGNA | Viale Carlo Berti Pichat, 5 - Bologna | Gilda Scioli | - |
-| 2026-11-16 | Lunedì | **16:00 - 18:00** | **DATA SCIENCE** | TUTTI | AULA B (BIOCHIMICA) | Via Irnerio, 48 - Bologna | Domenico Di Sante | - |
 | 2026-11-17 | Martedì | **09:00 - 11:00** | **FISICA NUCLEARE E SUBNUCLEARE** | M-Z | AULA G BELMELORO | Via Beniamino Andreatta, 8 - Bologna | Iacopo Vivarelli | - |
 | 2026-11-17 | Martedì | **11:00 - 13:00** | **FISICA DELLA MATERIA** | M-Z | AULA MAGNA BIOCHIMICA (Accesso dal I piano) | Via Irnerio, 48 - Bologna | Cesare Franchini | - |
 | 2026-11-18 | Mercoledì | **09:00 - 11:00** | **FISICA DELLA MATERIA** | M-Z | AULA MAGNA BIOCHIMICA (Accesso dal I piano) | Via Irnerio, 48 - Bologna | Cesare Franchini | - |
