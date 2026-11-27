@@ -1,8 +1,8 @@
-# Lezioni di Oggi - Giovedì 2026-11-26
+# Lezioni di Oggi - Venerdì 2026-11-27
 
 | Data | Giorno | Orario | Insegnamento | Canale | Aula | Indirizzo | Docente | Note |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| 2026-11-26 | Giovedì | **09:00 - 11:00** | **FISICA NUCLEARE E SUBNUCLEARE** | M-Z | AULA MAGNA | Viale Carlo Berti Pichat, 5 - Bologna | Iacopo Vivarelli | - |
-| 2026-11-26 | Giovedì | **11:00 - 13:00** | **MECCANICA QUANTISTICA** | M-Z | AULA MAGNA | Viale Carlo Berti Pichat, 5 - Bologna | Francesco Ravanini | - |
-| 2026-11-26 | Giovedì | **14:00 - 18:00** | **LABORATORIO DI ELETTRONICA** | TUTTI | Aula da definire |  | Gilda Scioli | Turni di laboratorio |
+| 2026-11-27 | Venerdì | **09:00 - 11:00** | **MECCANICA QUANTISTICA** | M-Z | AULA MAGNA BIOCHIMICA (Accesso dal I piano) | Via Irnerio, 48 - Bologna | Michele Lucente | - |
+| 2026-11-27 | Venerdì | **11:00 - 13:00** | **ASTROFISICA** | TUTTI | AULA A EST | VIA Irnerio 42 - Bologna | Barbara Lanzoni | - |
+| 2026-11-27 | Venerdì | **14:00 - 18:00** | **LABORATORIO DI ELETTRONICA** | TUTTI | Aula da definire |  | Gilda Scioli | Turni di laboratorio |
 
