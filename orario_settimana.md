@@ -1,4 +1,4 @@
-# Orario della Settimana (2026-12-07 - 2026-12-14)
+# Orario della Settimana (2026-12-08 - 2026-12-15)
 
 | Data | Giorno | Orario | Insegnamento | Canale | Aula | Indirizzo | Docente | Note |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
@@ -13,4 +13,6 @@
 | 2026-12-11 | Venerdì | **14:00 - 18:00** | **LABORATORIO DI ELETTRONICA** | TUTTI | Aula da definire |  | Gilda Scioli | Turni di laboratorio |
 | 2026-12-14 | Lunedì | **09:00 - 11:00** | **FISICA NUCLEARE E SUBNUCLEARE** | M-Z | AULA 1 SCIENZE FARMACEUTICHE (Accesso da Via Belmeloro 6) | VIA Belmeloro 4/6 - Bologna | Iacopo Vivarelli | - |
 | 2026-12-14 | Lunedì | **16:00 - 18:00** | **DATA SCIENCE** | TUTTI | AULA B (BIOCHIMICA) | Via Irnerio, 48 - Bologna | Domenico Di Sante | - |
+| 2026-12-15 | Martedì | **09:00 - 11:00** | **FISICA NUCLEARE E SUBNUCLEARE** | M-Z | AULA VII PIANO | Piazza di Porta San Donato, 5 - Bologna | Iacopo Vivarelli | - |
+| 2026-12-15 | Martedì | **11:00 - 13:00** | **FISICA DELLA MATERIA** | M-Z | AULA MAGNA BIOCHIMICA (Accesso dal I piano) | Via Irnerio, 48 - Bologna | Cesare Franchini | - |
 

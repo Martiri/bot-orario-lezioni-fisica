@@ -1,24 +1,7 @@
 {
   "canale": "M-Z",
-  "last_updated": "2026-12-07T06:31:09.114801+01:00",
+  "last_updated": "2026-12-08T06:31:04.698947+01:00",
   "lessons": [
-    {
-      "id": "2026-11-30_FISICA NUCLEARE E SUBNUCLEARE_M-Z_09:00 - 11:00",
-      "data": "2026-11-30",
-      "giorno": "Lunedì",
-      "ora_inizio": "09:00",
-      "ora_fine": "11:00",
-      "orario": "09:00 - 11:00",
-      "corso": "FISICA NUCLEARE E SUBNUCLEARE",
-      "corso_completo": "FISICA NUCLEARE E SUBNUCLEARE / (M-Z)",
-      "canale": "M-Z",
-      "docente": "Iacopo Vivarelli",
-      "aula": "AULA 1 SCIENZE FARMACEUTICHE (Accesso da Via Belmeloro 6)",
-      "indirizzo": "VIA Belmeloro 4/6 - Bologna",
-      "note": "",
-      "start_iso": "2026-11-30T09:00:00",
-      "end_iso": "2026-11-30T11:00:00"
-    },
     {
       "id": "2026-12-01_FISICA NUCLEARE E SUBNUCLEARE_M-Z_09:00 - 11:00",
       "data": "2026-12-01",
