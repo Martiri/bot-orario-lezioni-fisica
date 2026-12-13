@@ -1,4 +1,4 @@
-# Orario della Settimana (2026-12-12 - 2026-12-19)
+# Orario della Settimana (2026-12-13 - 2026-12-20)
 
 | Data | Giorno | Orario | Insegnamento | Canale | Aula | Indirizzo | Docente | Note |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
