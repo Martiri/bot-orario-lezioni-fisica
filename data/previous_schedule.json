@@ -1,6 +1,6 @@
 {
   "canale": "M-Z",
-  "last_updated": "2026-12-14T06:31:08.203781+01:00",
+  "last_updated": "2026-12-15T06:31:06.547247+01:00",
   "lessons": [
     {
       "id": "2026-12-09_FISICA DELLA MATERIA_M-Z_09:00 - 11:00",
@@ -207,23 +207,6 @@
       "end_iso": "2026-12-15T13:00:00"
     },
     {
-      "id": "2026-12-16_MECCANICA QUANTISTICA_M-Z_09:00 - 11:00",
-      "data": "2026-12-16",
-      "giorno": "Mercoledì",
-      "ora_inizio": "09:00",
-      "ora_fine": "11:00",
-      "orario": "09:00 - 11:00",
-      "corso": "MECCANICA QUANTISTICA",
-      "corso_completo": "MECCANICA QUANTISTICA / (M-Z) / (3) Modulo 3",
-      "canale": "M-Z",
-      "docente": "Michele Lucente",
-      "aula": "AULA MAGNA BIOCHIMICA (Accesso dal I piano)",
-      "indirizzo": "Via Irnerio, 48 - Bologna",
-      "note": "",
-      "start_iso": "2026-12-16T09:00:00",
-      "end_iso": "2026-12-16T11:00:00"
-    },
-    {
       "id": "2026-12-16_FISICA DELLA MATERIA_M-Z_11:00 - 13:00",
       "data": "2026-12-16",
       "giorno": "Mercoledì",
@@ -275,21 +258,21 @@
       "end_iso": "2026-12-16T19:00:00"
     },
     {
-      "id": "2026-12-17_FISICA NUCLEARE E SUBNUCLEARE_M-Z_11:00 - 13:00",
+      "id": "2026-12-17_MECCANICA QUANTISTICA_M-Z_09:00 - 11:00",
       "data": "2026-12-17",
       "giorno": "Giovedì",
-      "ora_inizio": "11:00",
-      "ora_fine": "13:00",
-      "orario": "11:00 - 13:00",
-      "corso": "FISICA NUCLEARE E SUBNUCLEARE",
-      "corso_completo": "FISICA NUCLEARE E SUBNUCLEARE / (M-Z)",
+      "ora_inizio": "09:00",
+      "ora_fine": "11:00",
+      "orario": "09:00 - 11:00",
+      "corso": "MECCANICA QUANTISTICA",
+      "corso_completo": "MECCANICA QUANTISTICA / (M-Z) / (3) Modulo 3",
       "canale": "M-Z",
-      "docente": "Iacopo Vivarelli",
-      "aula": "AULA MAGNA",
-      "indirizzo": "Viale Carlo Berti Pichat, 5 - Bologna",
+      "docente": "Michele Lucente",
+      "aula": "AULA L.TONELLI",
+      "indirizzo": "Piazza di Porta San Donato, 5 - Bologna",
       "note": "",
-      "start_iso": "2026-12-17T11:00:00",
-      "end_iso": "2026-12-17T13:00:00"
+      "start_iso": "2026-12-17T09:00:00",
+      "end_iso": "2026-12-17T11:00:00"
     },
     {
       "id": "2026-12-17_LABORATORIO DI ELETTRONICA_TUTTI_14:00 - 18:00",
@@ -360,23 +343,6 @@
       "end_iso": "2026-12-18T18:00:00"
     },
     {
-      "id": "2026-12-21_FISICA NUCLEARE E SUBNUCLEARE_M-Z_09:00 - 11:00",
-      "data": "2026-12-21",
-      "giorno": "Lunedì",
-      "ora_inizio": "09:00",
-      "ora_fine": "11:00",
-      "orario": "09:00 - 11:00",
-      "corso": "FISICA NUCLEARE E SUBNUCLEARE",
-      "corso_completo": "FISICA NUCLEARE E SUBNUCLEARE / (M-Z)",
-      "canale": "M-Z",
-      "docente": "Iacopo Vivarelli",
-      "aula": "AULA 1 SCIENZE FARMACEUTICHE (Accesso da Via Belmeloro 6)",
-      "indirizzo": "VIA Belmeloro 4/6 - Bologna",
-      "note": "",
-      "start_iso": "2026-12-21T09:00:00",
-      "end_iso": "2026-12-21T11:00:00"
-    },
-    {
       "id": "2026-12-21_DATA SCIENCE_TUTTI_16:00 - 18:00",
       "data": "2026-12-21",
       "giorno": "Lunedì",
@@ -392,23 +358,6 @@
       "note": "",
       "start_iso": "2026-12-21T16:00:00",
       "end_iso": "2026-12-21T18:00:00"
-    },
-    {
-      "id": "2026-12-22_FISICA NUCLEARE E SUBNUCLEARE_M-Z_09:00 - 11:00",
-      "data": "2026-12-22",
-      "giorno": "Martedì",
-      "ora_inizio": "09:00",
-      "ora_fine": "11:00",
-      "orario": "09:00 - 11:00",
-      "corso": "FISICA NUCLEARE E SUBNUCLEARE",
-      "corso_completo": "FISICA NUCLEARE E SUBNUCLEARE / (M-Z)",
-      "canale": "M-Z",
-      "docente": "Iacopo Vivarelli",
-      "aula": "AULA B (ANATOMIA)",
-      "indirizzo": "Via Irnerio, 48 - Bologna",
-      "note": "",
-      "start_iso": "2026-12-22T09:00:00",
-      "end_iso": "2026-12-22T11:00:00"
     },
     {
       "id": "2026-12-22_FISICA DELLA MATERIA_M-Z_11:00 - 13:00",

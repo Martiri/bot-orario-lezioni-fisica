@@ -1,7 +1,10 @@
 {
-  "week_start": "2026-12-07",
+  "week_start": "2026-12-14",
   "notified_ids": [
-    "CANCELLAZIONE_2026-12-10_meccanica quantistica_M-Z_09:00 - 11:00 in aula magna_non piu in calendario",
-    "CANCELLAZIONE_2026-12-17_meccanica quantistica_M-Z_09:00 - 11:00 in aula magna_non piu in calendario"
+    "CANCELLAZIONE_2026-12-16_meccanica quantistica_M-Z_09:00 - 11:00 in aula magna bi_non piu in calendario",
+    "CANCELLAZIONE_2026-12-17_fisica nucleare e subnucleare_M-Z_11:00 - 13:00 in aula magna_non piu in calendario",
+    "CANCELLAZIONE_2026-12-21_fisica nucleare e subnucleare_M-Z_09:00 - 11:00 in aula 1 scienz_non piu in calendario",
+    "CANCELLAZIONE_2026-12-22_fisica nucleare e subnucleare_M-Z_09:00 - 11:00 in aula b (anato_non piu in calendario",
+    "NUOVA_LEZIONE_2026-12-17_meccanica quantistica_M-Z_none_09:00 - 11:00 in aula l.tonell"
   ]
 }
