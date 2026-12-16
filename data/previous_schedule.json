@@ -1,6 +1,6 @@
 {
   "canale": "M-Z",
-  "last_updated": "2026-12-15T06:31:06.547247+01:00",
+  "last_updated": "2026-12-16T06:31:07.853574+01:00",
   "lessons": [
     {
       "id": "2026-12-09_FISICA DELLA MATERIA_M-Z_09:00 - 11:00",
@@ -234,8 +234,8 @@
       "corso_completo": "ASTROFISICA",
       "canale": "TUTTI",
       "docente": "Barbara Lanzoni",
-      "aula": "AULA A EST",
-      "indirizzo": "VIA Irnerio 42 - Bologna",
+      "aula": "AULA 4 - FISICA",
+      "indirizzo": "Viale Carlo Berti Pichat, 6-6/2 - Bologna",
       "note": "",
       "start_iso": "2026-12-16T14:00:00",
       "end_iso": "2026-12-16T16:00:00"
@@ -319,8 +319,8 @@
       "corso_completo": "ASTROFISICA",
       "canale": "TUTTI",
       "docente": "Barbara Lanzoni",
-      "aula": "AULA A EST",
-      "indirizzo": "VIA Irnerio 42 - Bologna",
+      "aula": "AULA 5 BODONIANA (accesso via San Donato, 13)",
+      "indirizzo": "Via San Donato, 13-19/2 - Bologna",
       "note": "",
       "start_iso": "2026-12-18T11:00:00",
       "end_iso": "2026-12-18T13:00:00"
