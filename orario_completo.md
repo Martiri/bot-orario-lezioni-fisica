@@ -92,4 +92,6 @@
 | 2027-04-15 | Giovedì | **14:00 - 18:00** | **LABORATORIO DI ELETTRONICA** | TUTTI | Aula da definire |  | Gilda Scioli | Turni di laboratorio |
 | 2027-04-16 | Venerdì | **10:00 - 14:00** | **LABORATORIO DI ELETTRONICA** | TUTTI | Aula da definire |  | Gilda Scioli | Turni di laboratorio |
 | 2027-04-16 | Venerdì | **14:00 - 16:00** | **TOPICS IN MATHEMATICAL METHODS AND MODELS IN THEORETICAL PHYSICS** | TUTTI | AULA BOMBELLI | Piazza di Porta San Donato, 5 - Bologna | Ling Lin | - |
+| 2027-04-19 | Lunedì | **09:00 - 11:00** | **MECCANICA QUANTISTICA** | M-Z | AULA M2 P. GAZZI | Piazza di Porta San Donato, 1 - Bologna | Francesco Ravanini | - |
+| 2027-04-19 | Lunedì | **11:00 - 13:00** | **FISICA DELLA MATERIA** | M-Z | AULA M2 P. GAZZI | Piazza di Porta San Donato, 1 - Bologna | Domenico Di Sante | - |
 

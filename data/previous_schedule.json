@@ -1,6 +1,6 @@
 {
   "canale": "M-Z",
-  "last_updated": "2026-12-19T06:31:18.760912+01:00",
+  "last_updated": "2026-12-20T06:31:11.170169+01:00",
   "lessons": [
     {
       "id": "2026-12-14_FISICA NUCLEARE E SUBNUCLEARE_M-Z_09:00 - 11:00",
@@ -1531,6 +1531,40 @@
       "note": "",
       "start_iso": "2027-04-16T14:00:00",
       "end_iso": "2027-04-16T16:00:00"
+    },
+    {
+      "id": "2027-04-19_MECCANICA QUANTISTICA_M-Z_09:00 - 11:00",
+      "data": "2027-04-19",
+      "giorno": "Lunedì",
+      "ora_inizio": "09:00",
+      "ora_fine": "11:00",
+      "orario": "09:00 - 11:00",
+      "corso": "MECCANICA QUANTISTICA",
+      "corso_completo": "MECCANICA QUANTISTICA / (M-Z) / (1) Modulo 1",
+      "canale": "M-Z",
+      "docente": "Francesco Ravanini",
+      "aula": "AULA M2 P. GAZZI",
+      "indirizzo": "Piazza di Porta San Donato, 1 - Bologna",
+      "note": "",
+      "start_iso": "2027-04-19T09:00:00",
+      "end_iso": "2027-04-19T11:00:00"
+    },
+    {
+      "id": "2027-04-19_FISICA DELLA MATERIA_M-Z_11:00 - 13:00",
+      "data": "2027-04-19",
+      "giorno": "Lunedì",
+      "ora_inizio": "11:00",
+      "ora_fine": "13:00",
+      "orario": "11:00 - 13:00",
+      "corso": "FISICA DELLA MATERIA",
+      "corso_completo": "FISICA DELLA MATERIA / (M-Z) / (1) Modulo 1",
+      "canale": "M-Z",
+      "docente": "Domenico Di Sante",
+      "aula": "AULA M2 P. GAZZI",
+      "indirizzo": "Piazza di Porta San Donato, 1 - Bologna",
+      "note": "",
+      "start_iso": "2027-04-19T11:00:00",
+      "end_iso": "2027-04-19T13:00:00"
     }
   ]
 }
