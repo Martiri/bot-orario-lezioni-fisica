@@ -1,3 +1,6 @@
-# Lezioni di Oggi - Domenica 2026-12-20
+# Lezioni di Oggi - Lunedì 2026-12-21
 
-_Nessuna lezione programmata per questo periodo._
+| Data | Giorno | Orario | Insegnamento | Canale | Aula | Indirizzo | Docente | Note |
+| :--- | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| 2026-12-21 | Lunedì | **16:00 - 18:00** | **DATA SCIENCE** | TUTTI | AULA A (FARMACOLOGIA) | Via Irnerio, 48 - Bologna | Domenico Di Sante | - |
+

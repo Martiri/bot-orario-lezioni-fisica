@@ -94,4 +94,7 @@
 | 2027-04-16 | Venerdì | **14:00 - 16:00** | **TOPICS IN MATHEMATICAL METHODS AND MODELS IN THEORETICAL PHYSICS** | TUTTI | AULA BOMBELLI | Piazza di Porta San Donato, 5 - Bologna | Ling Lin | - |
 | 2027-04-19 | Lunedì | **09:00 - 11:00** | **MECCANICA QUANTISTICA** | M-Z | AULA M2 P. GAZZI | Piazza di Porta San Donato, 1 - Bologna | Francesco Ravanini | - |
 | 2027-04-19 | Lunedì | **11:00 - 13:00** | **FISICA DELLA MATERIA** | M-Z | AULA M2 P. GAZZI | Piazza di Porta San Donato, 1 - Bologna | Domenico Di Sante | - |
+| 2027-04-20 | Martedì | **09:00 - 11:00** | **MECCANICA QUANTISTICA** | M-Z | AULA MAGNA | Via Filippo Re, 6 - Bologna | Francesco Ravanini | - |
+| 2027-04-20 | Martedì | **11:00 - 13:00** | **FISICA DELLA MATERIA** | M-Z | AULA MAGNA | Via Filippo Re, 6 - Bologna | Domenico Di Sante | - |
+| 2027-04-20 | Martedì | **14:00 - 16:00** | **TOPICS IN MATHEMATICAL METHODS AND MODELS IN THEORETICAL PHYSICS** | TUTTI | AULA VI (accesso Via Ranzani, 1) | Viale Carlo Berti Pichat, 6-6/2 - Bologna | Ling Lin | - |
 
