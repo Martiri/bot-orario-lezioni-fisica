@@ -2,9 +2,6 @@
 
 | Data | Giorno | Orario | Insegnamento | Canale | Aula | Indirizzo | Docente | Note |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| 2026-12-16 | Mercoledì | **11:00 - 13:00** | **FISICA DELLA MATERIA** | M-Z | AULA MAGNA BIOCHIMICA (Accesso dal I piano) | Via Irnerio, 48 - Bologna | Cesare Franchini | - |
-| 2026-12-16 | Mercoledì | **14:00 - 16:00** | **ASTROFISICA** | TUTTI | AULA 4 - FISICA | Viale Carlo Berti Pichat, 6-6/2 - Bologna | Barbara Lanzoni | - |
-| 2026-12-16 | Mercoledì | **15:00 - 19:00** | **DATA SCIENCE** | TUTTI | LAB INF N BELMELORO / LAB INF O BELMELORO | Via Beniamino Andreatta, 8 - Bologna | Domenico Di Sante | - |
 | 2026-12-17 | Giovedì | **09:00 - 11:00** | **MECCANICA QUANTISTICA** | M-Z | AULA L.TONELLI | Piazza di Porta San Donato, 5 - Bologna | Michele Lucente | - |
 | 2026-12-17 | Giovedì | **14:00 - 18:00** | **LABORATORIO DI ELETTRONICA** | TUTTI | Aula da definire |  | Gilda Scioli | Turni di laboratorio |
 | 2026-12-18 | Venerdì | **09:00 - 11:00** | **MECCANICA QUANTISTICA** | M-Z | AULA MAGNA BIOCHIMICA (Accesso dal I piano) | Via Irnerio, 48 - Bologna | Michele Lucente | - |
@@ -98,4 +95,6 @@
 | 2027-04-22 | Giovedì | **09:00 - 11:00** | **MECCANICA QUANTISTICA** | M-Z | AULA M2 P. GAZZI | Piazza di Porta San Donato, 1 - Bologna | Francesco Ravanini | - |
 | 2027-04-22 | Giovedì | **11:00 - 13:00** | **LABORATORIO DI ELETTRONICA** | TUTTI | AULA M2 P. GAZZI | Piazza di Porta San Donato, 1 - Bologna | Gilda Scioli | - |
 | 2027-04-22 | Giovedì | **14:00 - 18:00** | **LABORATORIO DI ELETTRONICA** | TUTTI | Aula da definire |  | Gilda Scioli | Turni di laboratorio |
+| 2027-04-23 | Venerdì | **10:00 - 14:00** | **LABORATORIO DI ELETTRONICA** | TUTTI | Aula da definire |  | Gilda Scioli | Turni di laboratorio |
+| 2027-04-23 | Venerdì | **14:00 - 16:00** | **TOPICS IN MATHEMATICAL METHODS AND MODELS IN THEORETICAL PHYSICS** | TUTTI | AULA BOMBELLI | Piazza di Porta San Donato, 5 - Bologna | Ling Lin | - |
 
