@@ -1,3 +1,3 @@
-# Orario della Settimana (2026-12-24 - 2026-12-31)
+# Orario della Settimana (2026-12-25 - 2027-01-01)
 
 _Nessuna lezione programmata per questo periodo._
