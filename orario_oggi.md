@@ -1,3 +1,3 @@
-# Lezioni di Oggi - Lunedì 2026-12-28
+# Lezioni di Oggi - Martedì 2026-12-29
 
 _Nessuna lezione programmata per questo periodo._
