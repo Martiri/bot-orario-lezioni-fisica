@@ -1,6 +1,6 @@
 {
   "canale": "M-Z",
-  "last_updated": "2026-12-30T06:31:17.558069+01:00",
+  "last_updated": "2026-12-31T06:31:18.965947+01:00",
   "lessons": [
     {
       "id": "2027-01-11_DATA SCIENCE_TUTTI_16:00 - 18:00",
@@ -1667,6 +1667,40 @@
       "note": "Turni di laboratorio",
       "start_iso": "2027-04-29T14:00:00",
       "end_iso": "2027-04-29T18:00:00"
+    },
+    {
+      "id": "2027-04-30_LABORATORIO DI ELETTRONICA_TUTTI_10:00 - 14:00",
+      "data": "2027-04-30",
+      "giorno": "Venerdì",
+      "ora_inizio": "10:00",
+      "ora_fine": "14:00",
+      "orario": "10:00 - 14:00",
+      "corso": "LABORATORIO DI ELETTRONICA",
+      "corso_completo": "LABORATORIO DI ELETTRONICA / (1) Modulo 1",
+      "canale": "TUTTI",
+      "docente": "Gilda Scioli",
+      "aula": "Aula da definire",
+      "indirizzo": "",
+      "note": "Turni di laboratorio",
+      "start_iso": "2027-04-30T10:00:00",
+      "end_iso": "2027-04-30T14:00:00"
+    },
+    {
+      "id": "2027-04-30_TOPICS IN MATHEMATICAL METHODS AND MODELS IN THEORETICAL PHYSICS_TUTTI_14:00 - 16:00",
+      "data": "2027-04-30",
+      "giorno": "Venerdì",
+      "ora_inizio": "14:00",
+      "ora_fine": "16:00",
+      "orario": "14:00 - 16:00",
+      "corso": "TOPICS IN MATHEMATICAL METHODS AND MODELS IN THEORETICAL PHYSICS",
+      "corso_completo": "TOPICS IN MATHEMATICAL METHODS AND MODELS IN THEORETICAL PHYSICS",
+      "canale": "TUTTI",
+      "docente": "Ling Lin",
+      "aula": "AULA BOMBELLI",
+      "indirizzo": "Piazza di Porta San Donato, 5 - Bologna",
+      "note": "",
+      "start_iso": "2027-04-30T14:00:00",
+      "end_iso": "2027-04-30T16:00:00"
     }
   ]
 }
